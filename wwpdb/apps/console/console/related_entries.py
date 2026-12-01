@@ -30,6 +30,7 @@ DB_NAME_CONTENT_TYPE_DEFAULTS = {
     "EMDB": "other EM volume",
 }
 
+
 def _safe_token(value):
     text = str(value or "")
     for char in text:
