@@ -21,6 +21,7 @@ classifiers = [
     "Programming Language :: Python :: 3.8",
 ]
 dependencies = [
+    "mmcif",
     "wwpdb.apps.msgmodule >= 0.183",
     "wwpdb.apps.workmanager",
     "wwpdb.apps.wf_engine",
@@ -140,5 +141,5 @@ exclude = ["tests/test-output/"]
 
 # -------------------------  Mypy disable until stubs availabl ---------
 [[tool.mypy.overrides]]
-module = ["wwpdb.apps.workmanager.*", "wwpdb.apps.ann_tasks_v2.*", "wwpdb.apps.msgmodule.*", "wwpdb.apps.wf_engine.*"]
+module = ["mmcif.*", "wwpdb.apps.workmanager.*", "wwpdb.apps.ann_tasks_v2.*", "wwpdb.apps.msgmodule.*", "wwpdb.apps.wf_engine.*"]
 ignore_missing_imports = true
