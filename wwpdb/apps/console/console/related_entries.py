@@ -326,6 +326,13 @@ def prepare(identifiers, em_content_type, lookup, archive):
     }
 
 
+def _kill_entry_wf(depid):
+    """Queue killWF for an entry whose archive model was just rewritten."""
+    from wwpdb.apps.wf_engine.engine.WFEapplications import killAllWF
+
+    killAllWF(depid, "consoleRelated")
+
+
 def apply_one(depid, entry_infos, em_content_type, dry_run, archive):
     """Plan or write related rows for one deposition. Returns updated, rows, error."""
     current = None
@@ -347,6 +354,9 @@ def apply_one(depid, entry_infos, em_content_type, dry_run, archive):
         row_dicts.append({"db_name": db_name, "db_id": db_id, "content_type": content_type})
     if not dry_run:
         archive.write_related(depid, apply_planned_rows(existing, planned))
+        # Archive model changed; stop any waiting/running WF so it cannot
+        # later overwrite archive with a stale wf-instance model (same as Status).
+        _kill_entry_wf(depid)
     return {"deposition_id": depid, "updated": True, "rows": row_dicts, "error": ""}
 
 
