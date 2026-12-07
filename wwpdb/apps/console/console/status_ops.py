@@ -11,7 +11,6 @@ import traceback
 from datetime import datetime, timedelta
 
 from wwpdb.apps.console.console import catalog
-from wwpdb.io.locator.PathInfo import PathInfo
 
 
 def _truthy(raw):
@@ -78,6 +77,21 @@ def _acc_flags(info):
     return has_pdb, has_em
 
 
+def preserved_annotator(info, fallback):
+    """Initials already stored on the entry, else the person running the action.
+
+    The Status form sends cur-annotator-initials from the model (pdbx_annotator).
+    wfEmLoad writes that value into deposition.annotator_initials when it is
+    longer than one character. Passing the logged-in user instead replaces a
+    shared site owner such as EBI, so the entry disappears from the EBI list
+    in the WFM.
+    """
+    initials = str((info or {}).get("annotator_initials") or "").strip()
+    if initials in ("", ".", "?"):
+        return fallback
+    return initials
+
+
 def _check_auth_policy(info, em, has_pdb, has_em):
     org_status = str(info.get("status_code") or "").upper()
     org_post = str(info.get("post_rel_status_code") or "")
@@ -92,6 +106,8 @@ def _check_auth_policy(info, em, has_pdb, has_em):
 
 
 def _archive_next_path(req_obj, deposition_id, verbose, log):
+    from wwpdb.io.locator.PathInfo import PathInfo
+
     site_id = str(req_obj.getValue("WWPDB_SITE_ID") or "")
     session_path = req_obj.getSessionPath()
     pI = PathInfo(siteId=site_id, sessionPath=session_path, verbose=verbose, log=log)
@@ -223,6 +239,7 @@ def run_set_auth(req_obj, deposition_id, annotator, extra, verbose=False, log=sy
     if str(org_status).upper() == "REL":
         status_code = "REL"
     post_rel = info.get("post_rel_status_code") or None
+    entry_annotator = preserved_annotator(info, annotator)
     status_d = {}
     if has_em:
         status_d["em_current_status"] = "AUTH"
@@ -244,7 +261,7 @@ def run_set_auth(req_obj, deposition_id, annotator, extra, verbose=False, log=sy
         )
     ok1a = True
     if has_em:
-        ok1a = sU.wfEmLoad(deposition_id, statusCode="AUTH", annotatorInitials=annotator)
+        ok1a = sU.wfEmLoad(deposition_id, statusCode="AUTH", annotatorInitials=entry_annotator)
     if not (ok1 and ok1a):
         raise ValueError("WF status database update failed.")
     ok2 = sU.setBoth(
@@ -274,7 +291,7 @@ def run_set_auth(req_obj, deposition_id, annotator, extra, verbose=False, log=sy
         shu.updateEntryStatusHistory(
             entryIdList=[deposition_id],
             statusCode=status_code,
-            annotatorInitials=annotator,
+            annotatorInitials=entry_annotator,
             details="Update by console",
             statusCodePrior=org_status,
         )

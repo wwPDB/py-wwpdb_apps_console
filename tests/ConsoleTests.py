@@ -17,7 +17,8 @@ if __package__ is None or __package__ == "":
     sys.path.append(path.dirname(path.dirname(path.abspath(__file__))))
 
 from wwpdb.apps.console.console import actions, auth, catalog, jobs
-from wwpdb.apps.console.console.status_ops import compute_extended_hold_date
+from wwpdb.apps.console.console.msg_ops import _entry_shape, _without_model_files
+from wwpdb.apps.console.console.status_ops import compute_extended_hold_date, preserved_annotator
 
 
 class _FakeSdb(object):
@@ -142,12 +143,32 @@ class AuthTests(unittest.TestCase):
 
 
 class StatusHelperTests(unittest.TestCase):
+    def testPreservedAnnotatorKeepsSiteOwner(self):
+        self.assertEqual(preserved_annotator({"annotator_initials": "EBI"}, "DH"), "EBI")
+        self.assertEqual(preserved_annotator({"annotator_initials": "DH"}, "XX"), "DH")
+        self.assertEqual(preserved_annotator({"annotator_initials": ""}, "DH"), "DH")
+        self.assertEqual(preserved_annotator({"annotator_initials": "."}, "DH"), "DH")
+        self.assertEqual(preserved_annotator({}, "DH"), "DH")
+
     def testHoldDate(self):
         self.assertEqual(compute_extended_hold_date("2020-01-15", 3), "2021-04-15")
         self.assertEqual(compute_extended_hold_date("2020-01-31", 3), "2021-05-01")
         self.assertRaises(ValueError, compute_extended_hold_date, "", 3)
         self.assertRaises(ValueError, compute_extended_hold_date, "2020-01-15", "x")
         self.assertRaises(ValueError, compute_extended_hold_date, "not-a-date", 3)
+
+
+class MessageHelperTests(unittest.TestCase):
+    def testMapOnlyShape(self):
+        em, map_only, both = _entry_shape({"em_entry": "true", "maponly": "true", "mapandmodel": "false", "pdb_id": "[PDBID NOT AVAIL]"})
+        self.assertEqual((em, map_only, both), (True, True, False))
+        em, map_only, both = _entry_shape({"em_entry": "true", "maponly": "false", "mapandmodel": "true", "pdb_id": "9abc"})
+        self.assertEqual((em, map_only, both), (True, False, True))
+        self.assertEqual(_without_model_files(["model", "em-volume", "model_pdb", "em-volume-header"]), ["em-volume", "em-volume-header"])
+
+    def testXrayIsNotMapOnly(self):
+        em, map_only, both = _entry_shape({"em_entry": "false", "maponly": "false", "pdb_id": "9xyz"})
+        self.assertEqual((em, map_only, both), (False, False, False))
 
 
 class ActionTests(unittest.TestCase):

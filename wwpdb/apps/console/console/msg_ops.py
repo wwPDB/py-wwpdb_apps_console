@@ -8,11 +8,11 @@ import os
 import sys
 
 from wwpdb.apps.console.console import catalog
-from wwpdb.apps.workmanager.db_access.StatusDbApi import StatusDbApi
-from wwpdb.io.locator.PathInfo import PathInfo
 
 
 def _exp_method(site_id, deposition_id, verbose, log):
+    from wwpdb.apps.workmanager.db_access.StatusDbApi import StatusDbApi
+
     sdb = StatusDbApi(siteId=site_id, verbose=verbose, log=log)
     last = sdb.getLastInstance(depositionid=deposition_id)
     if last and last.get("dep_exp_method"):
@@ -23,6 +23,36 @@ def _exp_method(site_id, deposition_id, verbose, log):
 def _is_em(exp_method):
     text = str(exp_method or "").upper()
     return ("ELECTRON MICROSCOPY" in text) or ("ELECTRON CRYSTALLOGRAPHY" in text)
+
+
+def _entry_shape(template_dict):
+    """Return (em_entry, map_only, map_and_model) from a filled message template dict."""
+    data = template_dict or {}
+    em_entry = str(data.get("em_entry") or "").lower() == "true"
+    map_only = str(data.get("maponly") or "").lower() == "true" or str(data.get("pdb_id") or "") == "[PDBID NOT AVAIL]"
+    map_and_model = str(data.get("mapandmodel") or "").lower() == "true"
+    return em_entry, map_only, map_and_model
+
+
+def _mark_em_request(req_obj, template_dict):
+    """Tell MessagingIo this is map-only so it does not build a public model review file.
+
+    cif2pdbx-public fails on a map-only model (no coordinates). The Communication
+    page skips that copy when em_map_only is set, and it does not offer the
+    internal model as an attachment.
+    """
+    em_entry, map_only, map_and_model = _entry_shape(template_dict)
+    if em_entry:
+        req_obj.setValue("em_entry", "true")
+    if em_entry and map_only:
+        req_obj.setValue("em_map_only", "true")
+    elif map_and_model:
+        req_obj.setValue("em_map_and_model", "true")
+    return em_entry, map_only
+
+
+def _without_model_files(file_refs):
+    return [ref for ref in (file_refs or []) if ref not in ("model", "model_pdb")]
 
 
 def _prepare_req(req_obj, deposition_id, annotator, exp_method):
@@ -97,15 +127,24 @@ def send_template(req_obj, deposition_id, annotator, template_id, verbose=False,
     starter = mio.getStarterMsgBody()
     template_dict["starter_msg_body"] = starter if starter is not None else ""
     acc = template_dict.get("accession_ids") or deposition_id
-    em_entry = str(template_dict.get("em_entry") or "").lower() == "true"
-    map_only = str(template_dict.get("maponly") or "").lower() == "true" or str(template_dict.get("pdb_id") or "") == "[PDBID NOT AVAIL]"
+    em_entry, map_only = _mark_em_request(req_obj, template_dict)
+    sent_label = row["label"]
     attach = True
     try:
         if context == "vldtn":
-            body = MessagingTemplates.msgTmplt_vldtn % template_dict
-            files_bit = "Processed files" if map_only else "Validation report and processed files"
-            subject = "%s - %s are ready for your review" % (acc, files_bit)
-            file_refs = mio.checkAvailFiles(deposition_id)
+            file_refs = list(mio.checkAvailFiles(deposition_id) or [])
+            # Map-only AUTH uses the Communication "EM Map-Only Post-Annotation"
+            # letter (context maponly-authstatus-em), not the model validation letter.
+            if em_entry and map_only:
+                body = MessagingTemplates.msgTmplt_mapOnly_authStatus_em % template_dict
+                subject = "Annotation of your %s" % acc
+                context = "maponly-authstatus-em"
+                sent_label = "EM Map-Only Post-Annotation"
+                file_refs = _without_model_files(file_refs)
+            else:
+                body = MessagingTemplates.msgTmplt_vldtn % template_dict
+                files_bit = "Processed files" if map_only else "Validation report and processed files"
+                subject = "%s - %s are ready for your review" % (acc, files_bit)
         elif context == "default":
             tmpl = MessagingTemplates.msgTmplt_default_em if em_entry else MessagingTemplates.msgTmplt_default
             body = tmpl % template_dict
@@ -154,7 +193,7 @@ def send_template(req_obj, deposition_id, annotator, template_id, verbose=False,
     }
     msg_obj = AutoMessage(message_dict, file_refs or [], verbose, log)
     _process(mio, msg_obj)
-    return "sent %s" % row["label"]
+    return "sent %s" % sent_label
 
 
 def add_internal_note(req_obj, deposition_id, annotator, extra, verbose=False, log=sys.stderr):
@@ -186,6 +225,8 @@ def add_internal_note(req_obj, deposition_id, annotator, extra, verbose=False, l
 
 
 def _notes_flag_path(req_obj, deposition_id, verbose, log):
+    from wwpdb.io.locator.PathInfo import PathInfo
+
     site_id = str(req_obj.getValue("WWPDB_SITE_ID") or "")
     session_path = req_obj.getSessionPath()
     pI = PathInfo(siteId=site_id, sessionPath=session_path, verbose=verbose, log=log)
@@ -214,6 +255,8 @@ def set_notes_flag(req_obj, deposition_id, annotator, extra, verbose=False, log=
     finally:
         fp.close()
     try:
+        from wwpdb.apps.workmanager.db_access.StatusDbApi import StatusDbApi
+
         sdb = StatusDbApi(siteId=str(req_obj.getValue("WWPDB_SITE_ID") or ""), verbose=verbose, log=log)
         last = sdb.getLastInstance(depositionid=deposition_id) or {}
         notify = str(last.get("dep_notify") or "")
