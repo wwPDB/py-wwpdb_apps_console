@@ -228,12 +228,20 @@ class PrepareTests(unittest.TestCase):
         )
         plan = related_entries.prepare(["D_1000000001", "D_1000000002"], "other EM volume", self._lookup(), archive)
         session = tempfile.mkdtemp(prefix="related-job-")
+        killed = []
+
+        def _fake_kill(depid):
+            killed.append(depid)
+
+        original_kill = related_entries._kill_entry_wf
+        related_entries._kill_entry_wf = _fake_kill
         try:
             progress = jobs.new_job(session, "make_related_entries", "DH", plan["deposition_ids"])
             related_entries.apply_plan(session, progress["job_id"], plan, False, archive)
             self.assertEqual(len(archive.writes), 1)
             self.assertEqual(archive.writes[0][0], "D_1000000001")
             self.assertEqual(archive.writes[0][1][0]["db_id"], "1abd")
+            self.assertEqual(killed, ["D_1000000001"])
             loaded = jobs.load_progress(session, progress["job_id"])
             by_id = {row["deposition_id"]: row for row in loaded["rows"]}
             self.assertEqual(by_id["D_1000000001"]["outcome"], "updated")
@@ -241,6 +249,7 @@ class PrepareTests(unittest.TestCase):
             self.assertEqual(loaded["failed"], 1)
             self.assertEqual(loaded["ok"], 1)
         finally:
+            related_entries._kill_entry_wf = original_kill
             shutil.rmtree(session, ignore_errors=True)
 
 
