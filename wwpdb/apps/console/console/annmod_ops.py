@@ -70,8 +70,10 @@ def _do_annmod(req, verbose, log):
 
 
 def run_open_and_finish(req_obj, deposition_id, annotator, extra=None, verbose=False, log=sys.stderr):
-    """Open waiting AnnMod (live instance) and Finish. Optional all-monomer assign first."""
-    assign = bool((extra or {}).get("assign_all_monomers"))
+    """Open waiting AnnMod (live instance) and Finish. Optional assembly assign first."""
+    extra = extra or {}
+    assign_all = bool(extra.get("assign_all_monomers"))
+    assign_whole = bool(extra.get("assign_whole_molecule"))
     site_id = str((req_obj.getValue("WWPDB_SITE_ID") if req_obj is not None else "") or "")
     class_id, inst_id, method = _waiting_annmod(site_id, deposition_id, verbose, log)
     req = _new_annmod_req(
@@ -101,18 +103,25 @@ def run_open_and_finish(req_obj, deposition_id, annotator, extra=None, verbose=F
     entry_file = pI.getFileName(
         deposition_id, contentType="model", formatType="pdbx", versionId="none", partNumber="1"
     )
-    if assign:
+    if assign_all or assign_whole:
         req.setValue("entryid", deposition_id)
         req.setValue("entryfilename", entry_file)
-        req.setValue("allmonomerflag", "yes")
+        if assign_all:
+            req.setValue("allmonomerflag", "yes")
         req.setValue("request_path", "/service/ann_tasks_v2/assemblysavedefaultinfo")
         rC = _do_annmod(req, verbose, log)
         if rC is None or rC.isError():
-            raise ValueError(_error_text(rC, "Assign all monomers failed. AnnMod is open; Finish was not run."))
+            if assign_all:
+                fail = "Assign all monomers failed. AnnMod is open; Finish was not run."
+            else:
+                fail = "Assign whole molecule as one assembly failed. AnnMod is open; Finish was not run."
+            raise ValueError(_error_text(rC, fail))
     req.setValue("request_path", "/service/ann_tasks_v2/finish")
     rC = _do_annmod(req, verbose, log)
     if rC is None or rC.isError():
         raise ValueError(_error_text(rC, "AnnMod opened but Finish failed."))
-    if assign:
+    if assign_all:
         return "assigned all monomers and finished %s %s" % (class_id, inst_id)
+    if assign_whole:
+        return "assigned whole molecule as one assembly and finished %s %s" % (class_id, inst_id)
     return "finished %s %s" % (class_id, inst_id)

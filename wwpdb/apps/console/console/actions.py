@@ -90,6 +90,7 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
         catalog.ACTION_SET_INTERNAL_NOTES_FLAG,
         catalog.ACTION_ANNMOD_FINISH,
         catalog.ACTION_ANNMOD_ASSIGN_ALL_MONOMERS,
+        catalog.ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE,
     ):
         if req_obj is None:
             raise ValueError("This action needs a Work Manager session.")
@@ -128,6 +129,14 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
 
         extra_ann = dict(extra or {})
         extra_ann["assign_all_monomers"] = True
+        return annmod_ops.run_open_and_finish(
+            req_obj, deposition_id, annotator, extra=extra_ann, verbose=verbose, log=log
+        )
+    if action_id == catalog.ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE:
+        from wwpdb.apps.console.console import annmod_ops
+
+        extra_ann = dict(extra or {})
+        extra_ann["assign_whole_molecule"] = True
         return annmod_ops.run_open_and_finish(
             req_obj, deposition_id, annotator, extra=extra_ann, verbose=verbose, log=log
         )
