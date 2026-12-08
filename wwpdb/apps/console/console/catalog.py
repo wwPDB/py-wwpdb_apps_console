@@ -106,6 +106,12 @@ def action_label(action_id):
     return ACTION_LABELS.get(action_id, action_id)
 
 
+def default_auth_remove_from_todo(site_id):
+    """EBI/PDBe sites default the AUTH 'Remove from my TO DO' checkbox on."""
+    sid = str(site_id or "").strip().upper()
+    return sid.startswith("PDBE")
+
+
 def level2_module_by_id(module_id):
     wanted = str(module_id or "").strip().lower()
     for row in LEVEL2_MODULES:

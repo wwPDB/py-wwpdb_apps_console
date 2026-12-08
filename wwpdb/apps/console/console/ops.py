@@ -51,7 +51,15 @@ class ConsoleOps(object):
         elif action_id == catalog.ACTION_SET_AUTH_VALIDATION_LETTER:
             send = str(self.__reqObj.getValue("send_letter") or "yes").strip().lower()
             extra["send_letter"] = send not in ("0", "no", "false", "off")
-            extra["send_letter_label"] = "AUTH + letter" if extra["send_letter"] else "AUTH only"
+            remove_raw = str(self.__reqObj.getValue("remove_from_todo") or "").strip().lower()
+            if remove_raw == "":
+                extra["remove_from_todo"] = catalog.default_auth_remove_from_todo(self.__siteId)
+            else:
+                extra["remove_from_todo"] = remove_raw not in ("0", "no", "false", "off")
+            parts = ["AUTH + letter" if extra["send_letter"] else "AUTH only"]
+            if extra["remove_from_todo"]:
+                parts.append("remove from TO DO")
+            extra["send_letter_label"] = " · ".join(parts)
         elif action_id == catalog.ACTION_SEND_TEMPLATE_MESSAGE:
             row = catalog.validate_message_template(self.__reqObj.getValue("message_template_id"))
             extra["message_template_id"] = row["id"]
@@ -88,6 +96,8 @@ class ConsoleOps(object):
                 "last_name": stored["last_name"],
                 "group_code": stored["group_code"],
                 "group_name": stored["group_name"],
+                "site_id": self.__siteId,
+                "auth_remove_from_todo_default": catalog.default_auth_remove_from_todo(self.__siteId),
             }
         )
 
@@ -107,6 +117,8 @@ class ConsoleOps(object):
                 "last_name": user.get("last_name") or "",
                 "group_code": user.get("group_code") or "",
                 "group_name": user.get("group_name") or "",
+                "site_id": self.__siteId,
+                "auth_remove_from_todo_default": catalog.default_auth_remove_from_todo(self.__siteId),
             }
         )
 

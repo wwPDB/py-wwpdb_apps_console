@@ -150,6 +150,12 @@ class StatusHelperTests(unittest.TestCase):
         self.assertEqual(preserved_annotator({"annotator_initials": "."}, "DH"), "DH")
         self.assertEqual(preserved_annotator({}, "DH"), "DH")
 
+    def testAuthRemoveFromTodoDefaultIsPdbeOnly(self):
+        self.assertTrue(catalog.default_auth_remove_from_todo("PDBE_PROD"))
+        self.assertTrue(catalog.default_auth_remove_from_todo("pdbe_dev"))
+        self.assertFalse(catalog.default_auth_remove_from_todo("WWPDB_DEPLOY_PRODUCTION_RU"))
+        self.assertFalse(catalog.default_auth_remove_from_todo(""))
+
     def testHoldDate(self):
         self.assertEqual(compute_extended_hold_date("2020-01-15", 3), "2021-04-15")
         self.assertEqual(compute_extended_hold_date("2020-01-31", 3), "2021-05-01")

@@ -230,6 +230,7 @@ def run_set_auth(req_obj, deposition_id, annotator, extra, verbose=False, log=sy
     send_letter = _truthy((extra or {}).get("send_letter"))
     if (extra or {}).get("send_letter") is None:
         send_letter = True
+    remove_from_todo = _truthy((extra or {}).get("remove_from_todo"))
     _du, file_path = fetch_model(req_obj, deposition_id, verbose, log)
     info, em = read_entry_info(file_path, verbose, log)
     has_pdb, has_em = _acc_flags(info)
@@ -299,6 +300,17 @@ def run_set_auth(req_obj, deposition_id, annotator, extra, verbose=False, log=sy
     except Exception:  # noqa: BLE001
         traceback.print_exc(file=log)
     detail = "set to %s" % status_code
+    if remove_from_todo:
+        from wwpdb.apps.workmanager.db_access.StatusDbApi import StatusDbApi
+
+        site_id = str(req_obj.getValue("WWPDB_SITE_ID") or "")
+        sdb = StatusDbApi(siteId=site_id, verbose=verbose, log=log)
+        existing = sdb.getAnnoSelection(depositionids=[deposition_id])
+        if existing:
+            sdb.removeFromMyList(deposition_id)
+            detail += "; removed from TO DO"
+        else:
+            detail += "; not on TO DO"
     if send_letter:
         try:
             from wwpdb.apps.console.console import msg_ops
