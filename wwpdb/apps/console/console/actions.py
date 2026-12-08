@@ -91,6 +91,7 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
         catalog.ACTION_ANNMOD_FINISH,
         catalog.ACTION_ANNMOD_ASSIGN_ALL_MONOMERS,
         catalog.ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE,
+        catalog.ACTION_SEQMOD_SAVE_AND_DONE,
     ):
         if req_obj is None:
             raise ValueError("This action needs a Work Manager session.")
@@ -140,4 +141,8 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
         return annmod_ops.run_open_and_finish(
             req_obj, deposition_id, annotator, extra=extra_ann, verbose=verbose, log=log
         )
+    if action_id == catalog.ACTION_SEQMOD_SAVE_AND_DONE:
+        from wwpdb.apps.console.console import seqmod_ops
+
+        return seqmod_ops.run_save_and_done(req_obj, deposition_id, annotator, verbose=verbose, log=log)
     raise ValueError("Unknown or not-yet-implemented action.")
