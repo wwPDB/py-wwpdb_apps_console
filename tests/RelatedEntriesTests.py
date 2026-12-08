@@ -233,8 +233,8 @@ class PrepareTests(unittest.TestCase):
         def _fake_kill(depid):
             killed.append(depid)
 
-        original_kill = related_entries._kill_entry_wf
-        related_entries._kill_entry_wf = _fake_kill
+        original_kill = related_entries._kill_entry_wf  # pylint: disable=protected-access
+        related_entries._kill_entry_wf = _fake_kill  # pylint: disable=protected-access
         try:
             progress = jobs.new_job(session, "make_related_entries", "DH", plan["deposition_ids"])
             related_entries.apply_plan(session, progress["job_id"], plan, False, archive)
@@ -249,7 +249,7 @@ class PrepareTests(unittest.TestCase):
             self.assertEqual(loaded["failed"], 1)
             self.assertEqual(loaded["ok"], 1)
         finally:
-            related_entries._kill_entry_wf = original_kill
+            related_entries._kill_entry_wf = original_kill  # pylint: disable=protected-access
             shutil.rmtree(session, ignore_errors=True)
 
 
