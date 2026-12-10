@@ -6,6 +6,7 @@
 ##
 """Test cases for wwpdb.apps.workmanager.console"""
 
+import os
 import shutil
 import tempfile
 import unittest
@@ -16,7 +17,7 @@ if __package__ is None or __package__ == "":
 
     sys.path.append(path.dirname(path.dirname(path.abspath(__file__))))
 
-from wwpdb.apps.console.console import actions, auth, catalog, jobs
+from wwpdb.apps.console.console import actions, auth, catalog, depui_ops, jobs
 from wwpdb.apps.console.console.msg_ops import _entry_shape, _without_model_files
 from wwpdb.apps.console.console.status_ops import compute_extended_hold_date, preserved_annotator
 
@@ -208,6 +209,52 @@ class ActionTests(unittest.TestCase):
         detail = actions.run_level2(sdb, "D_8000214963", row, "run")
         self.assertEqual(detail, "queued Run AnnMod")
         self.assertEqual(sdb.comm_calls[0]["instid"], "W_017")
+
+
+class DepuiOpsTests(unittest.TestCase):
+    def setUp(self):
+        self.pickle_root = tempfile.mkdtemp(prefix="console-depui-")
+        self._real_pickle_path = depui_ops._pickle_path
+
+        def fake_pickle_path(deposition_id, pickle_file):
+            path = os.path.join(self.pickle_root, str(deposition_id), pickle_file)
+            parent = os.path.dirname(path)
+            if not os.path.isdir(parent):
+                os.makedirs(parent)
+            return path
+
+        depui_ops._pickle_path = fake_pickle_path
+
+    def tearDown(self):
+        depui_ops._pickle_path = self._real_pickle_path
+        shutil.rmtree(self.pickle_root, ignore_errors=True)
+
+    def testAllowAndBlockSubmitSkipWhenAlreadyInState(self):
+        self.assertEqual(depui_ops.run_allow_submit("D_1", "DH"), "allowed submit")
+        self.assertEqual(depui_ops.run_allow_submit("D_1", "DH"), "already allowed submit")
+        self.assertEqual(depui_ops.run_block_submit("D_1", "DH"), "blocked submit")
+        self.assertEqual(depui_ops.run_block_submit("D_1", "DH"), "already blocked submit")
+
+    def testAllowAndPreventUploadSkipWhenAlreadyInState(self):
+        self.assertEqual(depui_ops.run_allow_upload("D_2", "DH"), "allowed upload")
+        self.assertEqual(depui_ops.run_allow_upload("D_2", "DH"), "already allowed upload")
+        self.assertEqual(depui_ops.run_prevent_upload("D_2", "DH"), "prevented upload")
+        self.assertEqual(depui_ops.run_prevent_upload("D_2", "DH"), "already prevented upload")
+
+    def testCatalogLabelsForDepuiActions(self):
+        self.assertEqual(catalog.action_label("allow_submit"), "Allow submit")
+        self.assertEqual(catalog.action_label("block_submit"), "Block submit")
+        self.assertEqual(catalog.action_label("allow_upload"), "Allow upload")
+        self.assertEqual(catalog.action_label("prevent_upload"), "Prevent upload")
+        self.assertEqual(catalog.action_label("rerun_depwf"), "Rerun depWF")
+        for action_id in (
+            "allow_submit",
+            "block_submit",
+            "allow_upload",
+            "prevent_upload",
+            "rerun_depwf",
+        ):
+            self.assertIn(action_id, catalog.IMPLEMENTED_ACTION_IDS)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 # File:  actions.py
 # Date:  28-Oct-2026
 ##
-"""Per-deposition backends for console actions (To Do, Level 2, Status, Communication, AnnMod)."""
+"""Per-deposition backends for console actions (To Do, Level 2, Status, Communication, AnnMod, DepUI)."""
 
 from wwpdb.apps.console.console import catalog
 
@@ -145,4 +145,24 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
         from wwpdb.apps.console.console import seqmod_ops
 
         return seqmod_ops.run_save_and_done(req_obj, deposition_id, annotator, verbose=verbose, log=log)
+    if action_id == catalog.ACTION_ALLOW_SUBMIT:
+        from wwpdb.apps.console.console import depui_ops
+
+        return depui_ops.run_allow_submit(deposition_id, annotator, verbose=verbose, log=log)
+    if action_id == catalog.ACTION_BLOCK_SUBMIT:
+        from wwpdb.apps.console.console import depui_ops
+
+        return depui_ops.run_block_submit(deposition_id, annotator, verbose=verbose, log=log)
+    if action_id == catalog.ACTION_ALLOW_UPLOAD:
+        from wwpdb.apps.console.console import depui_ops
+
+        return depui_ops.run_allow_upload(deposition_id, annotator, verbose=verbose, log=log)
+    if action_id == catalog.ACTION_PREVENT_UPLOAD:
+        from wwpdb.apps.console.console import depui_ops
+
+        return depui_ops.run_prevent_upload(deposition_id, annotator, verbose=verbose, log=log)
+    if action_id == catalog.ACTION_RERUN_DEPWF:
+        from wwpdb.apps.console.console import depui_ops
+
+        return depui_ops.run_rerun_depwf(deposition_id, annotator, verbose=verbose, log=log)
     raise ValueError("Unknown or not-yet-implemented action.")

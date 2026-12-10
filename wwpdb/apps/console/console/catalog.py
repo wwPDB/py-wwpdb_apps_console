@@ -19,6 +19,11 @@ ACTION_ANNMOD_FINISH = "annmod_finish"
 ACTION_ANNMOD_ASSIGN_ALL_MONOMERS = "annmod_assign_all_monomers"
 ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE = "annmod_assign_whole_molecule"
 ACTION_SEQMOD_SAVE_AND_DONE = "seqmod_save_and_done"
+ACTION_ALLOW_SUBMIT = "allow_submit"
+ACTION_BLOCK_SUBMIT = "block_submit"
+ACTION_ALLOW_UPLOAD = "allow_upload"
+ACTION_PREVENT_UPLOAD = "prevent_upload"
+ACTION_RERUN_DEPWF = "rerun_depwf"
 ACTION_MAKE_RELATED_ENTRIES = "make_related_entries"
 
 # One job uses the whole id list. Each entry's edit can depend on the others.
@@ -45,6 +50,11 @@ IMPLEMENTED_ACTION_IDS = frozenset(
         ACTION_ANNMOD_ASSIGN_ALL_MONOMERS,
         ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE,
         ACTION_SEQMOD_SAVE_AND_DONE,
+        ACTION_ALLOW_SUBMIT,
+        ACTION_BLOCK_SUBMIT,
+        ACTION_ALLOW_UPLOAD,
+        ACTION_PREVENT_UPLOAD,
+        ACTION_RERUN_DEPWF,
         ACTION_MAKE_RELATED_ENTRIES,
     )
 )
@@ -63,6 +73,11 @@ ACTION_LABELS = {
     ACTION_ANNMOD_ASSIGN_ALL_MONOMERS: "Open AnnMod, assign all monomers, and Finish",
     ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE: "Open AnnMod, assign whole molecule as one assembly, and Finish",
     ACTION_SEQMOD_SAVE_AND_DONE: "Open SeqMod, Save Assignments, and All Done",
+    ACTION_ALLOW_SUBMIT: "Allow submit",
+    ACTION_BLOCK_SUBMIT: "Block submit",
+    ACTION_ALLOW_UPLOAD: "Allow upload",
+    ACTION_PREVENT_UPLOAD: "Prevent upload",
+    ACTION_RERUN_DEPWF: "Rerun depWF",
     ACTION_MAKE_RELATED_ENTRIES: "Make related entries",
 }
 
