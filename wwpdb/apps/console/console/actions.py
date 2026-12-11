@@ -2,7 +2,7 @@
 # File:  actions.py
 # Date:  28-Oct-2026
 ##
-"""Per-deposition backends for console actions (To Do, Level 2, Status, Communication, AnnMod)."""
+"""Per-deposition backends for console actions (To Do, Level 2, Status, Communication, AnnMod, DepUI)."""
 
 from wwpdb.apps.console.console import catalog
 
@@ -130,5 +130,46 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
         extra_ann["assign_all_monomers"] = True
         return annmod_ops.run_open_and_finish(
             req_obj, deposition_id, annotator, extra=extra_ann, verbose=verbose, log=log
+        )
+    if action_id in (
+        catalog.ACTION_COMPLETE_DEPUI_SUBMISSION,
+        catalog.ACTION_COMPLETE_DEPUI_SUBMISSION_WITH_CCD,
+        catalog.ACTION_SUPPRESS_TITLE_AUTHORS,
+        catalog.ACTION_ACCEPT_ASSEMBLIES,
+        catalog.ACTION_DECLARE_LIGAND_OF_INTEREST,
+        catalog.ACTION_DOWNLOAD_PRELIMINARY_VALIDATION,
+        catalog.ACTION_ACCEPT_PRELIMINARY_VALIDATION,
+        catalog.ACTION_ACCEPT_TERMS,
+        catalog.ACTION_RECALCULATE_DEPUI_PROGRESS,
+        catalog.ACTION_SUBMIT_DEPOSITION,
+    ):
+        from wwpdb.apps.console.console import depui_ops
+
+        if action_id == catalog.ACTION_SUPPRESS_TITLE_AUTHORS:
+            return depui_ops.run_suppress_title_authors(deposition_id, verbose=verbose, log=log)
+        if action_id == catalog.ACTION_ACCEPT_ASSEMBLIES:
+            return depui_ops.run_accept_assemblies(deposition_id, verbose=verbose, log=log)
+        if action_id == catalog.ACTION_DECLARE_LIGAND_OF_INTEREST:
+            codes = depui_ops.ccd_ids_for_deposition(extra, deposition_id)
+            return depui_ops.run_declare_ligand_of_interest(
+                deposition_id, codes, verbose=verbose, log=log
+            )
+        if action_id == catalog.ACTION_DOWNLOAD_PRELIMINARY_VALIDATION:
+            return depui_ops.run_download_preliminary_validation(deposition_id, verbose=verbose, log=log)
+        if action_id == catalog.ACTION_ACCEPT_PRELIMINARY_VALIDATION:
+            return depui_ops.run_accept_preliminary_validation(deposition_id, verbose=verbose, log=log)
+        if action_id == catalog.ACTION_ACCEPT_TERMS:
+            return depui_ops.run_accept_terms(deposition_id, verbose=verbose, log=log)
+        if action_id == catalog.ACTION_RECALCULATE_DEPUI_PROGRESS:
+            return depui_ops.run_recalculate_progress(deposition_id, verbose=verbose, log=log)
+        if action_id == catalog.ACTION_SUBMIT_DEPOSITION:
+            return depui_ops.run_submit_deposition(deposition_id, verbose=verbose, log=log)
+        if action_id == catalog.ACTION_COMPLETE_DEPUI_SUBMISSION:
+            return depui_ops.run_complete_and_submit(
+                deposition_id, skip_ligands=True, verbose=verbose, log=log
+            )
+        codes = depui_ops.ccd_ids_for_deposition(extra, deposition_id)
+        return depui_ops.run_complete_and_submit(
+            deposition_id, ccd_ids=codes, skip_ligands=False, verbose=verbose, log=log
         )
     raise ValueError("Unknown or not-yet-implemented action.")

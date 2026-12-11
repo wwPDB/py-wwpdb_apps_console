@@ -106,6 +106,18 @@ class JobTests(unittest.TestCase):
         self.assertEqual(ids, ["D_1000000001", "D_1000000002"])
         self.assertEqual(jobs.parse_deposition_ids(""), [])
 
+    def testParseCcdPairs(self):
+        pairs = jobs.parse_deposition_ccd_pairs(
+            "D_1000000001,ATP,NAD\nd1000000002 NAD\nD_1000000001,GTP"
+        )
+        self.assertEqual(
+            pairs,
+            [("D_1000000001", ["ATP", "NAD", "GTP"]), ("D_1000000002", ["NAD"])],
+        )
+        self.assertEqual(jobs.parse_deposition_ccd_pairs(""), [])
+        self.assertRaises(ValueError, jobs.parse_deposition_ccd_pairs, "D_1000000001")
+        self.assertRaises(ValueError, jobs.parse_deposition_ccd_pairs, "D_1000000001,!!!")
+
     def testJobLifecycle(self):
         progress = jobs.new_job(self.session_path, "add_to_my_todo", "DH", ["D_1000000001", "D_1000000002"])
         job_id = progress["job_id"]
@@ -202,6 +214,31 @@ class ActionTests(unittest.TestCase):
         detail = actions.run_level2(sdb, "D_8000214963", row, "run")
         self.assertEqual(detail, "queued Run AnnMod")
         self.assertEqual(sdb.comm_calls[0]["instid"], "W_017")
+
+    def testDepuiActionsAreImplemented(self):
+        for action_id in (
+            catalog.ACTION_COMPLETE_DEPUI_SUBMISSION,
+            catalog.ACTION_COMPLETE_DEPUI_SUBMISSION_WITH_CCD,
+            catalog.ACTION_SUPPRESS_TITLE_AUTHORS,
+            catalog.ACTION_ACCEPT_ASSEMBLIES,
+            catalog.ACTION_DECLARE_LIGAND_OF_INTEREST,
+            catalog.ACTION_DOWNLOAD_PRELIMINARY_VALIDATION,
+            catalog.ACTION_ACCEPT_PRELIMINARY_VALIDATION,
+            catalog.ACTION_ACCEPT_TERMS,
+            catalog.ACTION_RECALCULATE_DEPUI_PROGRESS,
+            catalog.ACTION_SUBMIT_DEPOSITION,
+        ):
+            self.assertIn(action_id, catalog.IMPLEMENTED_ACTION_IDS)
+            self.assertTrue(catalog.action_label(action_id))
+        self.assertEqual(
+            catalog.CCD_PAIR_ACTION_IDS,
+            frozenset(
+                (
+                    catalog.ACTION_COMPLETE_DEPUI_SUBMISSION_WITH_CCD,
+                    catalog.ACTION_DECLARE_LIGAND_OF_INTEREST,
+                )
+            ),
+        )
 
 
 if __name__ == "__main__":
