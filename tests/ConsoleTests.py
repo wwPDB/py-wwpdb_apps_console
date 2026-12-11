@@ -17,8 +17,37 @@ if __package__ is None or __package__ == "":
     sys.path.append(path.dirname(path.dirname(path.abspath(__file__))))
 
 from wwpdb.apps.console.console import actions, auth, catalog, jobs
-from wwpdb.apps.console.console.msg_ops import _entry_shape, _without_model_files
+from wwpdb.apps.console.console.msg_ops import (
+    _aggregate_notify_flags,
+    _entry_shape,
+    _truthy,
+    _without_model_files,
+)
 from wwpdb.apps.console.console.status_ops import compute_extended_hold_date, preserved_annotator
+
+
+class _FakeMio(object):
+    def __init__(self, all_read=True, all_actioned=True, release=False, approval=False, notes=(False, False, False, 0)):
+        self.all_read = all_read
+        self.all_actioned = all_actioned
+        self.release = release
+        self.approval = approval
+        self.notes = notes
+
+    def areAllMsgsRead(self):
+        return self.all_read
+
+    def areAllMsgsActioned(self):
+        return self.all_actioned
+
+    def anyReleaseFlags(self):
+        return self.release
+
+    def anyUnactionApprovalWithoutCorrection(self):
+        return self.approval
+
+    def anyNotesExist(self):
+        return self.notes
 
 
 class _FakeSdb(object):
@@ -95,6 +124,22 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(catalog.validate_title_suppression("Y"), "Y")
         self.assertEqual(catalog.validate_title_suppression("n"), "N")
         self.assertRaises(ValueError, catalog.validate_title_suppression, "maybe")
+        self.assertTrue(_truthy("yes"))
+        self.assertFalse(_truthy("no"))
+
+    def testAggregateNotifyFlags(self):
+        # Unread + todo + annotator notes with flagging on → N T *
+        mio = _FakeMio(all_read=False, all_actioned=False, notes=(True, True, False, 1))
+        self.assertEqual(_aggregate_notify_flags(mio, True, False), "NT*")
+        # Same state but notes flagging off → no yellow star
+        self.assertEqual(_aggregate_notify_flags(mio, False, False), "NT")
+        # Received messages already handled; notes on → just *
+        mio2 = _FakeMio(notes=(True, True, False, 2))
+        self.assertEqual(_aggregate_notify_flags(mio2, True, False), "*")
+        # BMRB notes use the separate BMRB flagging gate
+        mio3 = _FakeMio(notes=(True, True, True, 1))
+        self.assertEqual(_aggregate_notify_flags(mio3, True, True), "*B")
+        self.assertEqual(_aggregate_notify_flags(mio3, True, False), "*")
 
 
 class JobTests(unittest.TestCase):
