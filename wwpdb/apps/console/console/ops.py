@@ -61,6 +61,12 @@ class ConsoleOps(object):
             extra["note_body"] = str(self.__reqObj.getRawValue("note_body") or "").strip()
             if not extra["note_subject"] or not extra["note_body"]:
                 raise ValueError("Enter a note subject and body.")
+            # Default on: matches Communication, which turns the WFM notes star on after Send.
+            raw_enable = self.__reqObj.getValue("enable_notes_flag")
+            if raw_enable is None or str(raw_enable).strip() == "":
+                extra["enable_notes_flag"] = True
+            else:
+                extra["enable_notes_flag"] = str(raw_enable).strip().lower() in ("1", "yes", "true", "on")
         elif action_id == catalog.ACTION_SET_INTERNAL_NOTES_FLAG:
             extra["notes_flag"] = catalog.validate_notes_flag(self.__reqObj.getValue("notes_flag"))
         elif action_id == catalog.ACTION_SUPPRESS_TITLE_AUTHORS:
