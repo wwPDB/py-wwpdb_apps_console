@@ -146,7 +146,12 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
         from wwpdb.apps.console.console import depui_ops
 
         if action_id == catalog.ACTION_SUPPRESS_TITLE_AUTHORS:
-            return depui_ops.run_suppress_title_authors(deposition_id, verbose=verbose, log=log)
+            return depui_ops.run_suppress_title_authors(
+                deposition_id,
+                value=(extra or {}).get("title_suppression") or "Y",
+                verbose=verbose,
+                log=log,
+            )
         if action_id == catalog.ACTION_ACCEPT_ASSEMBLIES:
             return depui_ops.run_accept_assemblies(deposition_id, verbose=verbose, log=log)
         if action_id == catalog.ACTION_DECLARE_LIGAND_OF_INTEREST:

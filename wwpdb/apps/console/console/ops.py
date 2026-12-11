@@ -63,6 +63,13 @@ class ConsoleOps(object):
                 raise ValueError("Enter a note subject and body.")
         elif action_id == catalog.ACTION_SET_INTERNAL_NOTES_FLAG:
             extra["notes_flag"] = catalog.validate_notes_flag(self.__reqObj.getValue("notes_flag"))
+        elif action_id == catalog.ACTION_SUPPRESS_TITLE_AUTHORS:
+            extra["title_suppression"] = catalog.validate_title_suppression(
+                self.__reqObj.getValue("title_suppression")
+            )
+            extra["title_suppression_label"] = (
+                "Suppress (Y)" if extra["title_suppression"] == "Y" else "Do not suppress (N)"
+            )
         elif action_id == catalog.ACTION_MAKE_RELATED_ENTRIES:
             extra["em_content_type"] = catalog.validate_em_content_type(self.__reqObj.getValue("em_content_type"))
             extra["dry_run"] = catalog.validate_dry_run(self.__reqObj.getValue("dry_run"))

@@ -92,6 +92,9 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(catalog.validate_notes_flag("enable"), "true")
         self.assertEqual(catalog.validate_notes_flag("disable"), "false")
         self.assertRaises(ValueError, catalog.validate_notes_flag, "maybe")
+        self.assertEqual(catalog.validate_title_suppression("Y"), "Y")
+        self.assertEqual(catalog.validate_title_suppression("n"), "N")
+        self.assertRaises(ValueError, catalog.validate_title_suppression, "maybe")
 
 
 class JobTests(unittest.TestCase):
