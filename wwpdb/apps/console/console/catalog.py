@@ -18,9 +18,26 @@ ACTION_SET_INTERNAL_NOTES_FLAG = "set_internal_notes_flag"
 ACTION_ANNMOD_FINISH = "annmod_finish"
 ACTION_ANNMOD_ASSIGN_ALL_MONOMERS = "annmod_assign_all_monomers"
 ACTION_MAKE_RELATED_ENTRIES = "make_related_entries"
+ACTION_COMPLETE_DEPUI_SUBMISSION = "complete_depui_submission"
+ACTION_COMPLETE_DEPUI_SUBMISSION_WITH_CCD = "complete_depui_submission_with_ccd"
+ACTION_SUPPRESS_TITLE_AUTHORS = "suppress_title_authors"
+ACTION_ACCEPT_ASSEMBLIES = "accept_assemblies"
+ACTION_DECLARE_LIGAND_OF_INTEREST = "declare_ligand_of_interest"
+ACTION_DOWNLOAD_PRELIMINARY_VALIDATION = "download_preliminary_validation"
+ACTION_ACCEPT_PRELIMINARY_VALIDATION = "accept_preliminary_validation"
+ACTION_ACCEPT_TERMS = "accept_terms"
+ACTION_RECALCULATE_DEPUI_PROGRESS = "recalculate_depui_progress"
+ACTION_SUBMIT_DEPOSITION = "submit_deposition"
 
 # One job uses the whole id list. Each entry's edit can depend on the others.
 SET_LEVEL_ACTION_IDS = frozenset((ACTION_MAKE_RELATED_ENTRIES,))
+# Actions whose textarea is "D_id,CCD" pairs (one CCD per deposition).
+CCD_PAIR_ACTION_IDS = frozenset(
+    (
+        ACTION_COMPLETE_DEPUI_SUBMISSION_WITH_CCD,
+        ACTION_DECLARE_LIGAND_OF_INTEREST,
+    )
+)
 MAX_RELATED_ENTRIES = 30
 EM_CONTENT_TYPES = (
     "other EM volume",
@@ -42,6 +59,16 @@ IMPLEMENTED_ACTION_IDS = frozenset(
         ACTION_ANNMOD_FINISH,
         ACTION_ANNMOD_ASSIGN_ALL_MONOMERS,
         ACTION_MAKE_RELATED_ENTRIES,
+        ACTION_COMPLETE_DEPUI_SUBMISSION,
+        ACTION_COMPLETE_DEPUI_SUBMISSION_WITH_CCD,
+        ACTION_SUPPRESS_TITLE_AUTHORS,
+        ACTION_ACCEPT_ASSEMBLIES,
+        ACTION_DECLARE_LIGAND_OF_INTEREST,
+        ACTION_DOWNLOAD_PRELIMINARY_VALIDATION,
+        ACTION_ACCEPT_PRELIMINARY_VALIDATION,
+        ACTION_ACCEPT_TERMS,
+        ACTION_RECALCULATE_DEPUI_PROGRESS,
+        ACTION_SUBMIT_DEPOSITION,
     )
 )
 
@@ -58,6 +85,16 @@ ACTION_LABELS = {
     ACTION_ANNMOD_FINISH: "Open AnnMod and Finish",
     ACTION_ANNMOD_ASSIGN_ALL_MONOMERS: "Open AnnMod, assign all monomers, and Finish",
     ACTION_MAKE_RELATED_ENTRIES: "Make related entries",
+    ACTION_COMPLETE_DEPUI_SUBMISSION: "Complete DepUI and submit",
+    ACTION_COMPLETE_DEPUI_SUBMISSION_WITH_CCD: "Complete DepUI and submit (with LOI)",
+    ACTION_SUPPRESS_TITLE_AUTHORS: "Suppress title and authors",
+    ACTION_ACCEPT_ASSEMBLIES: "Accept assemblies",
+    ACTION_DECLARE_LIGAND_OF_INTEREST: "Declare ligand of interest",
+    ACTION_DOWNLOAD_PRELIMINARY_VALIDATION: "Download preliminary validation",
+    ACTION_ACCEPT_PRELIMINARY_VALIDATION: "Accept preliminary validation",
+    ACTION_ACCEPT_TERMS: "Accept terms and conditions",
+    ACTION_RECALCULATE_DEPUI_PROGRESS: "Recalculate DepUI progress",
+    ACTION_SUBMIT_DEPOSITION: "Submit deposition",
 }
 
 # Communication UI ids (cmps_*) and the context_type stored on the message.

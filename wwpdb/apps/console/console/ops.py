@@ -178,12 +178,19 @@ class ConsoleOps(object):
             return self._json(error="Unknown or not-yet-implemented action.")
         if action_id in catalog.SET_LEVEL_ACTION_IDS:
             return self._start_make_related(user)
-        deposition_ids = jobs.parse_deposition_ids(self.__reqObj.getValue("deposition_ids"))
-        if not deposition_ids:
-            return self._json(error="No valid deposition IDs (expected D_1234567890).")
         extra = {}
         try:
             extra = self._extra_for_action(action_id)
+            if action_id in catalog.CCD_PAIR_ACTION_IDS:
+                pairs = jobs.parse_deposition_ccd_pairs(self.__reqObj.getValue("deposition_ids"))
+                if not pairs:
+                    raise ValueError("Enter D_id,CCD[,CCD...] pairs (one per line).")
+                deposition_ids = [dep for dep, _ccds in pairs]
+                extra["ccd_by_deposition"] = {dep: list(ccds) for dep, ccds in pairs}
+            else:
+                deposition_ids = jobs.parse_deposition_ids(self.__reqObj.getValue("deposition_ids"))
+                if not deposition_ids:
+                    raise ValueError("No valid deposition IDs (expected D_1234567890).")
         except ValueError as exc:
             return self._json(error=str(exc))
         annotator = user["annotator"]
