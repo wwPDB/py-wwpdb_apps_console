@@ -17,7 +17,7 @@ if __package__ is None or __package__ == "":
 
     sys.path.append(path.dirname(path.dirname(path.abspath(__file__))))
 
-from wwpdb.apps.console.console import actions, auth, catalog, depui_ops, jobs
+from wwpdb.apps.console.console import actions, auth, catalog, depui_ops, jobs, transmod_ops
 from wwpdb.apps.console.console.msg_ops import _entry_shape, _without_model_files
 from wwpdb.apps.console.console.status_ops import compute_extended_hold_date, preserved_annotator
 
@@ -255,6 +255,89 @@ class DepuiOpsTests(unittest.TestCase):
             "rerun_depwf",
         ):
             self.assertIn(action_id, catalog.IMPLEMENTED_ACTION_IDS)
+
+
+class _FakeSummaryCif(object):
+    def __init__(self, inst_ids, match_results):
+        self._inst_ids = list(inst_ids)
+        self._match_results = match_results
+
+    def getAllInstIds(self):
+        return list(self._inst_ids)
+
+    def getMatchResult(self, inst_id):
+        return self._match_results.get(inst_id, {})
+
+
+class TransmodOpsTests(unittest.TestCase):
+    def testCatalogLabelAndImplemented(self):
+        self.assertEqual(
+            catalog.action_label("transmod_merge_match_and_finish"),
+            "Open TransMod, merge MATCH-modified residues, and Finish",
+        )
+        self.assertIn("transmod_merge_match_and_finish", catalog.IMPLEMENTED_ACTION_IDS)
+
+    def testSelectExactMergeMatchesNothingToMerge(self):
+        summary = _FakeSummaryCif(["polymer_1", "A_BME_1"], {})
+        selections, multi, count = transmod_ops.select_exact_merge_matches(summary)
+        self.assertEqual(selections, [])
+        self.assertEqual(multi, [])
+        self.assertEqual(count, 0)
+
+    def testSelectExactMergeMatchesUniqueMatch(self):
+        summary = _FakeSummaryCif(
+            ["merge_1", "merge_2"],
+            {
+                "merge_1": {
+                    "graph": [
+                        {"ccid": "CME", "value": "match"},
+                        {"ccid": "XXX", "value": "CLOSE MATCH"},
+                    ]
+                },
+                "merge_2": {"graph": [{"ccid": "CME", "value": "SUBSTRUCTURE"}]},
+            },
+        )
+        selections, multi, count = transmod_ops.select_exact_merge_matches(summary)
+        self.assertEqual(selections, [{"instid": "merge_1", "ccid": "CME"}])
+        self.assertEqual(multi, [])
+        self.assertEqual(count, 2)
+
+    def testSelectExactMergeMatchesSkipsMultipleExact(self):
+        summary = _FakeSummaryCif(
+            ["merge_1"],
+            {
+                "merge_1": {
+                    "graph": [
+                        {"ccid": "CME", "value": "MATCH"},
+                        {"ccid": "CME", "value": "match"},
+                    ]
+                }
+            },
+        )
+        selections, multi, count = transmod_ops.select_exact_merge_matches(summary)
+        self.assertEqual(selections, [])
+        self.assertEqual(multi, ["merge_1"])
+        self.assertEqual(count, 1)
+
+    def testFormatResultMessages(self):
+        self.assertEqual(
+            transmod_ops._format_result("TransMod", "W_001", [], [], 0),
+            "nothing to merge; finished TransMod W_001",
+        )
+        self.assertEqual(
+            transmod_ops._format_result("TransMod", "W_001", [], [], 2),
+            "no match detected; finished TransMod W_001",
+        )
+        self.assertEqual(
+            transmod_ops._format_result(
+                "TransModUI",
+                "W_002",
+                [{"instid": "merge_1", "ccid": "CME"}, {"instid": "merge_2", "ccid": "CME"}],
+                ["merge_3"],
+                3,
+            ),
+            "merged 2 residue pair(s) (CME); skipped 1 instance(s) with multiple MATCH hits (merge_3); finished TransModUI W_002",
+        )
 
 
 if __name__ == "__main__":

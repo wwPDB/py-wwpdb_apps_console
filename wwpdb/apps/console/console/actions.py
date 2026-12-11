@@ -2,7 +2,7 @@
 # File:  actions.py
 # Date:  28-Oct-2026
 ##
-"""Per-deposition backends for console actions (To Do, Level 2, Status, Communication, AnnMod, DepUI)."""
+"""Per-deposition backends for console actions (To Do, Level 2, Status, Communication, AnnMod, SeqMod, TransMod, DepUI)."""
 
 from wwpdb.apps.console.console import catalog
 
@@ -92,6 +92,7 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
         catalog.ACTION_ANNMOD_ASSIGN_ALL_MONOMERS,
         catalog.ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE,
         catalog.ACTION_SEQMOD_SAVE_AND_DONE,
+        catalog.ACTION_TRANSMOD_MERGE_MATCH_AND_FINISH,
     ):
         if req_obj is None:
             raise ValueError("This action needs a Work Manager session.")
@@ -145,6 +146,12 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
         from wwpdb.apps.console.console import seqmod_ops
 
         return seqmod_ops.run_save_and_done(req_obj, deposition_id, annotator, verbose=verbose, log=log)
+    if action_id == catalog.ACTION_TRANSMOD_MERGE_MATCH_AND_FINISH:
+        from wwpdb.apps.console.console import transmod_ops
+
+        return transmod_ops.run_merge_match_and_finish(
+            req_obj, deposition_id, annotator, verbose=verbose, log=log
+        )
     if action_id == catalog.ACTION_ALLOW_SUBMIT:
         from wwpdb.apps.console.console import depui_ops
 
