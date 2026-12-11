@@ -4,10 +4,22 @@
 ##
 """DepUI batch actions for the annotator console (in-process deposit helpers)."""
 
+import os
 import sys
 
 
+def _ensure_django():
+    """Deposit DepUI helpers need Django; the WFM console process does not set it up."""
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "wwpdb.apps.deposit.settings")
+    import django
+    from django.apps import apps
+
+    if not apps.ready:
+        django.setup()
+
+
 def _deposit_depui():
+    _ensure_django()
     from wwpdb.apps.deposit.depui import depui_ops as deposit_depui  # pylint: disable=import-error,no-name-in-module
 
     return deposit_depui
