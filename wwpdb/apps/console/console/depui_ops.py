@@ -54,6 +54,10 @@ def run_declare_ligand_of_interest(deposition_id, ccd_ids, verbose=False, log=sy
     return _run(_deposit_depui().declare_ligand_of_interest, deposition_id, ccd_ids=ccd_ids)
 
 
+def run_resolve_ligand_mismatches(deposition_id, verbose=False, log=sys.stderr):  # pylint: disable=unused-argument
+    return _run(_deposit_depui().resolve_ligand_mismatches, deposition_id)
+
+
 def run_download_preliminary_validation(deposition_id, verbose=False, log=sys.stderr):  # pylint: disable=unused-argument
     return _run(_deposit_depui().download_preliminary_validation_report, deposition_id)
 
