@@ -23,6 +23,7 @@ ACTION_COMPLETE_DEPUI_SUBMISSION_WITH_CCD = "complete_depui_submission_with_ccd"
 ACTION_SUPPRESS_TITLE_AUTHORS = "suppress_title_authors"
 ACTION_ACCEPT_ASSEMBLIES = "accept_assemblies"
 ACTION_DECLARE_LIGAND_OF_INTEREST = "declare_ligand_of_interest"
+ACTION_RESOLVE_LIGAND_MISMATCHES = "resolve_ligand_mismatches"
 ACTION_DOWNLOAD_PRELIMINARY_VALIDATION = "download_preliminary_validation"
 ACTION_ACCEPT_PRELIMINARY_VALIDATION = "accept_preliminary_validation"
 ACTION_ACCEPT_TERMS = "accept_terms"
@@ -64,6 +65,7 @@ IMPLEMENTED_ACTION_IDS = frozenset(
         ACTION_SUPPRESS_TITLE_AUTHORS,
         ACTION_ACCEPT_ASSEMBLIES,
         ACTION_DECLARE_LIGAND_OF_INTEREST,
+        ACTION_RESOLVE_LIGAND_MISMATCHES,
         ACTION_DOWNLOAD_PRELIMINARY_VALIDATION,
         ACTION_ACCEPT_PRELIMINARY_VALIDATION,
         ACTION_ACCEPT_TERMS,
@@ -90,6 +92,7 @@ ACTION_LABELS = {
     ACTION_SUPPRESS_TITLE_AUTHORS: "Suppress title and authors",
     ACTION_ACCEPT_ASSEMBLIES: "Accept assemblies",
     ACTION_DECLARE_LIGAND_OF_INTEREST: "Declare ligand of interest",
+    ACTION_RESOLVE_LIGAND_MISMATCHES: "Resolve ligand mismatches",
     ACTION_DOWNLOAD_PRELIMINARY_VALIDATION: "Download preliminary validation",
     ACTION_ACCEPT_PRELIMINARY_VALIDATION: "Accept preliminary validation",
     ACTION_ACCEPT_TERMS: "Accept terms and conditions",

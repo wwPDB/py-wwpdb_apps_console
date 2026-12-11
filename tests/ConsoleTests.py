@@ -225,6 +225,7 @@ class ActionTests(unittest.TestCase):
             catalog.ACTION_SUPPRESS_TITLE_AUTHORS,
             catalog.ACTION_ACCEPT_ASSEMBLIES,
             catalog.ACTION_DECLARE_LIGAND_OF_INTEREST,
+            catalog.ACTION_RESOLVE_LIGAND_MISMATCHES,
             catalog.ACTION_DOWNLOAD_PRELIMINARY_VALIDATION,
             catalog.ACTION_ACCEPT_PRELIMINARY_VALIDATION,
             catalog.ACTION_ACCEPT_TERMS,

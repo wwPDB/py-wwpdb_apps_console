@@ -137,6 +137,7 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
         catalog.ACTION_SUPPRESS_TITLE_AUTHORS,
         catalog.ACTION_ACCEPT_ASSEMBLIES,
         catalog.ACTION_DECLARE_LIGAND_OF_INTEREST,
+        catalog.ACTION_RESOLVE_LIGAND_MISMATCHES,
         catalog.ACTION_DOWNLOAD_PRELIMINARY_VALIDATION,
         catalog.ACTION_ACCEPT_PRELIMINARY_VALIDATION,
         catalog.ACTION_ACCEPT_TERMS,
@@ -158,6 +159,10 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
             codes = depui_ops.ccd_ids_for_deposition(extra, deposition_id)
             return depui_ops.run_declare_ligand_of_interest(
                 deposition_id, codes, verbose=verbose, log=log
+            )
+        if action_id == catalog.ACTION_RESOLVE_LIGAND_MISMATCHES:
+            return depui_ops.run_resolve_ligand_mismatches(
+                deposition_id, verbose=verbose, log=log
             )
         if action_id == catalog.ACTION_DOWNLOAD_PRELIMINARY_VALIDATION:
             return depui_ops.run_download_preliminary_validation(deposition_id, verbose=verbose, log=log)
