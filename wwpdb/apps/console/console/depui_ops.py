@@ -42,8 +42,8 @@ def _run(fn, *args, **kwargs):
         raise ValueError(str(exc.message if hasattr(exc, "message") else exc)) from exc
 
 
-def run_suppress_title_authors(deposition_id, verbose=False, log=sys.stderr):  # pylint: disable=unused-argument
-    return _run(_deposit_depui().suppress_title_and_authors, deposition_id)
+def run_suppress_title_authors(deposition_id, value="Y", verbose=False, log=sys.stderr):  # pylint: disable=unused-argument
+    return _run(_deposit_depui().suppress_title_and_authors, deposition_id, value)
 
 
 def run_accept_assemblies(deposition_id, verbose=False, log=sys.stderr):  # pylint: disable=unused-argument

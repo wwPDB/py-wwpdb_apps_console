@@ -212,3 +212,12 @@ def validate_notes_flag(raw):
     if val in ("disable", "off", "false", "no", "0"):
         return "false"
     raise ValueError("Choose enable or disable for the notes flag.")
+
+
+def validate_title_suppression(raw):
+    val = str(raw or "").strip().upper()
+    if val in ("Y", "YES", "TRUE", "1", "SUPPRESS"):
+        return "Y"
+    if val in ("N", "NO", "FALSE", "0"):
+        return "N"
+    raise ValueError("Choose Y or N for title and authors suppression.")
