@@ -20,6 +20,7 @@ ACTION_ANNMOD_ASSIGN_ALL_MONOMERS = "annmod_assign_all_monomers"
 ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE = "annmod_assign_whole_molecule"
 ACTION_SEQMOD_SAVE_AND_DONE = "seqmod_save_and_done"
 ACTION_TRANSMOD_MERGE_MATCH_AND_FINISH = "transmod_merge_match_and_finish"
+ACTION_LIGMOD_ASSIGN_AS_IS = "ligmod_assign_as_is"
 ACTION_ALLOW_SUBMIT = "allow_submit"
 ACTION_BLOCK_SUBMIT = "block_submit"
 ACTION_ALLOW_UPLOAD = "allow_upload"
@@ -52,6 +53,7 @@ IMPLEMENTED_ACTION_IDS = frozenset(
         ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE,
         ACTION_SEQMOD_SAVE_AND_DONE,
         ACTION_TRANSMOD_MERGE_MATCH_AND_FINISH,
+        ACTION_LIGMOD_ASSIGN_AS_IS,
         ACTION_ALLOW_SUBMIT,
         ACTION_BLOCK_SUBMIT,
         ACTION_ALLOW_UPLOAD,
@@ -76,6 +78,7 @@ ACTION_LABELS = {
     ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE: "Open AnnMod, assign whole molecule as one assembly, and Finish",
     ACTION_SEQMOD_SAVE_AND_DONE: "Open SeqMod, Save Assignments, and All Done",
     ACTION_TRANSMOD_MERGE_MATCH_AND_FINISH: "Open TransMod, merge MATCH-modified residues, and Finish",
+    ACTION_LIGMOD_ASSIGN_AS_IS: "Open LigMod, assign all ligands as is, and Finish",
     ACTION_ALLOW_SUBMIT: "Allow submit",
     ACTION_BLOCK_SUBMIT: "Block submit",
     ACTION_ALLOW_UPLOAD: "Allow upload",

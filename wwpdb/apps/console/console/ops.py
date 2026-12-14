@@ -75,6 +75,11 @@ class ConsoleOps(object):
             extra["em_content_type"] = catalog.validate_em_content_type(self.__reqObj.getValue("em_content_type"))
             extra["dry_run"] = catalog.validate_dry_run(self.__reqObj.getValue("dry_run"))
             extra["mode_label"] = "Dry run" if extra["dry_run"] else "Write"
+        elif action_id == catalog.ACTION_LIGMOD_ASSIGN_AS_IS:
+            force_raw = str(self.__reqObj.getValue("force_assign_if_missing") or "").strip().lower()
+            extra["force_assign_if_missing"] = force_raw not in ("", "0", "no", "false", "off")
+            if extra["force_assign_if_missing"]:
+                extra["force_assign_label"] = "force assign if CCD not in match list"
         return extra
 
     def login(self):

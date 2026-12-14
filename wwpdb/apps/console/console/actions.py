@@ -93,6 +93,7 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
         catalog.ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE,
         catalog.ACTION_SEQMOD_SAVE_AND_DONE,
         catalog.ACTION_TRANSMOD_MERGE_MATCH_AND_FINISH,
+        catalog.ACTION_LIGMOD_ASSIGN_AS_IS,
     ):
         if req_obj is None:
             raise ValueError("This action needs a Work Manager session.")
@@ -151,6 +152,12 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
 
         return transmod_ops.run_merge_match_and_finish(
             req_obj, deposition_id, annotator, verbose=verbose, log=log
+        )
+    if action_id == catalog.ACTION_LIGMOD_ASSIGN_AS_IS:
+        from wwpdb.apps.console.console import ligmod_ops
+
+        return ligmod_ops.run_assign_as_is(
+            req_obj, deposition_id, annotator, extra=extra, verbose=verbose, log=log
         )
     if action_id == catalog.ACTION_ALLOW_SUBMIT:
         from wwpdb.apps.console.console import depui_ops

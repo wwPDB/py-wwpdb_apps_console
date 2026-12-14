@@ -17,7 +17,7 @@ if __package__ is None or __package__ == "":
 
     sys.path.append(path.dirname(path.dirname(path.abspath(__file__))))
 
-from wwpdb.apps.console.console import actions, auth, catalog, depui_ops, jobs, transmod_ops
+from wwpdb.apps.console.console import actions, auth, catalog, depui_ops, jobs, ligmod_ops, transmod_ops
 from wwpdb.apps.console.console.msg_ops import _entry_shape, _without_model_files
 from wwpdb.apps.console.console.status_ops import compute_extended_hold_date, preserved_annotator
 
@@ -337,6 +337,70 @@ class TransmodOpsTests(unittest.TestCase):
                 3,
             ),
             "merged 2 residue pair(s) (CME); skipped 1 instance(s) with multiple MATCH hits (merge_3); finished TransModUI W_002",
+        )
+
+
+class _FakeLigModStore(object):
+    def __init__(self, auth_by_inst, annot_by_inst, hits_by_inst):
+        self._auth = dict(auth_by_inst)
+        self._annot = dict(annot_by_inst)
+        self._hits = dict(hits_by_inst)
+
+    def getAuthAssignmentKeys(self):
+        return sorted(self._auth.keys())
+
+    def getAuthAssignment(self, inst_id):
+        return self._auth.get(inst_id)
+
+    def getAnnotAssignment(self, inst_id):
+        return self._annot.get(inst_id)
+
+    def getTopHitsList(self, inst_id):
+        return list(self._hits.get(inst_id) or [])
+
+
+class LigmodOpsTests(unittest.TestCase):
+    def testCatalogLabelAndImplemented(self):
+        self.assertEqual(
+            catalog.action_label("ligmod_assign_as_is"),
+            "Open LigMod, assign all ligands as is, and Finish",
+        )
+        self.assertIn("ligmod_assign_as_is", catalog.IMPLEMENTED_ACTION_IDS)
+
+    def testUnassignedGroupsSkipsAlreadyAssigned(self):
+        store = _FakeLigModStore(
+            {"A_1_A1LFQ": "A1LFQ", "A_2_A1LFQ": "A1LFQ", "A_1_ATP": "ATP"},
+            {"A_1_A1LFQ": "Not Assigned", "A_2_A1LFQ": "A1LFQ", "A_1_ATP": "Not Assigned"},
+            {},
+        )
+        groups = ligmod_ops.unassigned_groups(store)
+        self.assertEqual(groups, {"A1LFQ": ["A_1_A1LFQ"], "ATP": ["A_1_ATP"]})
+
+    def testCcdInTopHits(self):
+        store = _FakeLigModStore(
+            {},
+            {},
+            {
+                "A_1": [("A1LFQ", "100", "n.a."), ("ATP", "90", "n.a.")],
+                "A_2": [("ATP", "80", "n.a.")],
+            },
+        )
+        self.assertTrue(ligmod_ops.ccd_in_top_hits(store, ["A_1"], "A1LFQ"))
+        self.assertFalse(ligmod_ops.ccd_in_top_hits(store, ["A_1", "A_2"], "A1LFQ"))
+        self.assertEqual(ligmod_ops.offered_hit_ids(store, ["A_1", "A_2"]), ["A1LFQ", "ATP"])
+
+    def testFormatResultMessages(self):
+        self.assertEqual(
+            ligmod_ops._format_result("LigMod", "W_001", [], []),
+            "nothing to assign; finished LigMod W_001",
+        )
+        self.assertEqual(
+            ligmod_ops._format_result("LigMod", "W_001", ["A1LFQ", "ATP"], []),
+            "assigned 2 group(s) as-is (A1LFQ, ATP); finished LigMod W_001",
+        )
+        self.assertEqual(
+            ligmod_ops._format_result("LigModUI", "W_002", ["A1LFQ"], ["A1LFQ"]),
+            "assigned 1 group(s) as-is (A1LFQ); force-assigned 1 (A1LFQ); finished LigModUI W_002",
         )
 
 
