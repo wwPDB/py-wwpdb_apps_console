@@ -6,6 +6,7 @@
 ##
 """Test cases for wwpdb.apps.workmanager.console"""
 
+import os
 import shutil
 import tempfile
 import unittest
@@ -16,7 +17,7 @@ if __package__ is None or __package__ == "":
 
     sys.path.append(path.dirname(path.dirname(path.abspath(__file__))))
 
-from wwpdb.apps.console.console import actions, auth, catalog, jobs
+from wwpdb.apps.console.console import actions, auth, catalog, depui_ops, jobs, ligmod_ops, transmod_ops
 from wwpdb.apps.console.console.msg_ops import (
     _aggregate_notify_flags,
     _entry_shape,
@@ -210,6 +211,12 @@ class StatusHelperTests(unittest.TestCase):
         self.assertEqual(preserved_annotator({"annotator_initials": "."}, "DH"), "DH")
         self.assertEqual(preserved_annotator({}, "DH"), "DH")
 
+    def testAuthRemoveFromTodoDefaultIsPdbeOnly(self):
+        self.assertTrue(catalog.default_auth_remove_from_todo("PDBE_PROD"))
+        self.assertTrue(catalog.default_auth_remove_from_todo("pdbe_dev"))
+        self.assertFalse(catalog.default_auth_remove_from_todo("WWPDB_DEPLOY_PRODUCTION_RU"))
+        self.assertFalse(catalog.default_auth_remove_from_todo(""))
+
     def testHoldDate(self):
         self.assertEqual(compute_extended_hold_date("2020-01-15", 3), "2021-04-15")
         self.assertEqual(compute_extended_hold_date("2020-01-31", 3), "2021-05-01")
@@ -287,6 +294,199 @@ class ActionTests(unittest.TestCase):
                     catalog.ACTION_DECLARE_LIGAND_OF_INTEREST,
                 )
             ),
+        )
+
+
+class DepuiOpsTests(unittest.TestCase):
+    def setUp(self):
+        self.pickle_root = tempfile.mkdtemp(prefix="console-depui-")
+        self._real_pickle_path = depui_ops._pickle_path
+
+        def fake_pickle_path(deposition_id, pickle_file):
+            path = os.path.join(self.pickle_root, str(deposition_id), pickle_file)
+            parent = os.path.dirname(path)
+            if not os.path.isdir(parent):
+                os.makedirs(parent)
+            return path
+
+        depui_ops._pickle_path = fake_pickle_path
+
+    def tearDown(self):
+        depui_ops._pickle_path = self._real_pickle_path
+        shutil.rmtree(self.pickle_root, ignore_errors=True)
+
+    def testAllowAndBlockSubmitSkipWhenAlreadyInState(self):
+        self.assertEqual(depui_ops.run_allow_submit("D_1", "DH"), "allowed submit")
+        self.assertEqual(depui_ops.run_allow_submit("D_1", "DH"), "already allowed submit")
+        self.assertEqual(depui_ops.run_block_submit("D_1", "DH"), "blocked submit")
+        self.assertEqual(depui_ops.run_block_submit("D_1", "DH"), "already blocked submit")
+
+    def testAllowAndPreventUploadSkipWhenAlreadyInState(self):
+        self.assertEqual(depui_ops.run_allow_upload("D_2", "DH"), "allowed upload")
+        self.assertEqual(depui_ops.run_allow_upload("D_2", "DH"), "already allowed upload")
+        self.assertEqual(depui_ops.run_prevent_upload("D_2", "DH"), "prevented upload")
+        self.assertEqual(depui_ops.run_prevent_upload("D_2", "DH"), "already prevented upload")
+
+    def testCatalogLabelsForDepuiActions(self):
+        self.assertEqual(catalog.action_label("allow_submit"), "Allow submit")
+        self.assertEqual(catalog.action_label("block_submit"), "Block submit")
+        self.assertEqual(catalog.action_label("allow_upload"), "Allow upload")
+        self.assertEqual(catalog.action_label("prevent_upload"), "Prevent upload")
+        self.assertEqual(catalog.action_label("rerun_depwf"), "Rerun depWF")
+        for action_id in (
+            "allow_submit",
+            "block_submit",
+            "allow_upload",
+            "prevent_upload",
+            "rerun_depwf",
+        ):
+            self.assertIn(action_id, catalog.IMPLEMENTED_ACTION_IDS)
+
+
+class _FakeSummaryCif(object):
+    def __init__(self, inst_ids, match_results):
+        self._inst_ids = list(inst_ids)
+        self._match_results = match_results
+
+    def getAllInstIds(self):
+        return list(self._inst_ids)
+
+    def getMatchResult(self, inst_id):
+        return self._match_results.get(inst_id, {})
+
+
+class TransmodOpsTests(unittest.TestCase):
+    def testCatalogLabelAndImplemented(self):
+        self.assertEqual(
+            catalog.action_label("transmod_merge_match_and_finish"),
+            "Open TransMod, merge MATCH-modified residues, and Finish",
+        )
+        self.assertIn("transmod_merge_match_and_finish", catalog.IMPLEMENTED_ACTION_IDS)
+
+    def testSelectExactMergeMatchesNothingToMerge(self):
+        summary = _FakeSummaryCif(["polymer_1", "A_BME_1"], {})
+        selections, multi, count = transmod_ops.select_exact_merge_matches(summary)
+        self.assertEqual(selections, [])
+        self.assertEqual(multi, [])
+        self.assertEqual(count, 0)
+
+    def testSelectExactMergeMatchesUniqueMatch(self):
+        summary = _FakeSummaryCif(
+            ["merge_1", "merge_2"],
+            {
+                "merge_1": {
+                    "graph": [
+                        {"ccid": "CME", "value": "match"},
+                        {"ccid": "XXX", "value": "CLOSE MATCH"},
+                    ]
+                },
+                "merge_2": {"graph": [{"ccid": "CME", "value": "SUBSTRUCTURE"}]},
+            },
+        )
+        selections, multi, count = transmod_ops.select_exact_merge_matches(summary)
+        self.assertEqual(selections, [{"instid": "merge_1", "ccid": "CME"}])
+        self.assertEqual(multi, [])
+        self.assertEqual(count, 2)
+
+    def testSelectExactMergeMatchesSkipsMultipleExact(self):
+        summary = _FakeSummaryCif(
+            ["merge_1"],
+            {
+                "merge_1": {
+                    "graph": [
+                        {"ccid": "CME", "value": "MATCH"},
+                        {"ccid": "CME", "value": "match"},
+                    ]
+                }
+            },
+        )
+        selections, multi, count = transmod_ops.select_exact_merge_matches(summary)
+        self.assertEqual(selections, [])
+        self.assertEqual(multi, ["merge_1"])
+        self.assertEqual(count, 1)
+
+    def testFormatResultMessages(self):
+        self.assertEqual(
+            transmod_ops._format_result("TransMod", "W_001", [], [], 0),
+            "nothing to merge; finished TransMod W_001",
+        )
+        self.assertEqual(
+            transmod_ops._format_result("TransMod", "W_001", [], [], 2),
+            "no match detected; finished TransMod W_001",
+        )
+        self.assertEqual(
+            transmod_ops._format_result(
+                "TransModUI",
+                "W_002",
+                [{"instid": "merge_1", "ccid": "CME"}, {"instid": "merge_2", "ccid": "CME"}],
+                ["merge_3"],
+                3,
+            ),
+            "merged 2 residue pair(s) (CME); skipped 1 instance(s) with multiple MATCH hits (merge_3); finished TransModUI W_002",
+        )
+
+
+class _FakeLigModStore(object):
+    def __init__(self, auth_by_inst, annot_by_inst, hits_by_inst):
+        self._auth = dict(auth_by_inst)
+        self._annot = dict(annot_by_inst)
+        self._hits = dict(hits_by_inst)
+
+    def getAuthAssignmentKeys(self):
+        return sorted(self._auth.keys())
+
+    def getAuthAssignment(self, inst_id):
+        return self._auth.get(inst_id)
+
+    def getAnnotAssignment(self, inst_id):
+        return self._annot.get(inst_id)
+
+    def getTopHitsList(self, inst_id):
+        return list(self._hits.get(inst_id) or [])
+
+
+class LigmodOpsTests(unittest.TestCase):
+    def testCatalogLabelAndImplemented(self):
+        self.assertEqual(
+            catalog.action_label("ligmod_assign_as_is"),
+            "Open LigMod, assign all ligands as is, and Finish",
+        )
+        self.assertIn("ligmod_assign_as_is", catalog.IMPLEMENTED_ACTION_IDS)
+
+    def testUnassignedGroupsSkipsAlreadyAssigned(self):
+        store = _FakeLigModStore(
+            {"A_1_A1LFQ": "A1LFQ", "A_2_A1LFQ": "A1LFQ", "A_1_ATP": "ATP"},
+            {"A_1_A1LFQ": "Not Assigned", "A_2_A1LFQ": "A1LFQ", "A_1_ATP": "Not Assigned"},
+            {},
+        )
+        groups = ligmod_ops.unassigned_groups(store)
+        self.assertEqual(groups, {"A1LFQ": ["A_1_A1LFQ"], "ATP": ["A_1_ATP"]})
+
+    def testCcdInTopHits(self):
+        store = _FakeLigModStore(
+            {},
+            {},
+            {
+                "A_1": [("A1LFQ", "100", "n.a."), ("ATP", "90", "n.a.")],
+                "A_2": [("ATP", "80", "n.a.")],
+            },
+        )
+        self.assertTrue(ligmod_ops.ccd_in_top_hits(store, ["A_1"], "A1LFQ"))
+        self.assertFalse(ligmod_ops.ccd_in_top_hits(store, ["A_1", "A_2"], "A1LFQ"))
+        self.assertEqual(ligmod_ops.offered_hit_ids(store, ["A_1", "A_2"]), ["A1LFQ", "ATP"])
+
+    def testFormatResultMessages(self):
+        self.assertEqual(
+            ligmod_ops._format_result("LigMod", "W_001", [], []),
+            "nothing to assign; finished LigMod W_001",
+        )
+        self.assertEqual(
+            ligmod_ops._format_result("LigMod", "W_001", ["A1LFQ", "ATP"], []),
+            "assigned 2 group(s) as-is (A1LFQ, ATP); finished LigMod W_001",
+        )
+        self.assertEqual(
+            ligmod_ops._format_result("LigModUI", "W_002", ["A1LFQ"], ["A1LFQ"]),
+            "assigned 1 group(s) as-is (A1LFQ); force-assigned 1 (A1LFQ); finished LigModUI W_002",
         )
 
 

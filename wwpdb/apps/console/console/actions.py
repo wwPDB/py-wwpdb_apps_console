@@ -2,7 +2,7 @@
 # File:  actions.py
 # Date:  28-Oct-2026
 ##
-"""Per-deposition backends for console actions (To Do, Level 2, Status, Communication, AnnMod, DepUI)."""
+"""Per-deposition backends for console actions (To Do, Level 2, Status, Communication, AnnMod, SeqMod, TransMod, DepUI)."""
 
 from wwpdb.apps.console.console import catalog
 
@@ -90,6 +90,10 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
         catalog.ACTION_SET_INTERNAL_NOTES_FLAG,
         catalog.ACTION_ANNMOD_FINISH,
         catalog.ACTION_ANNMOD_ASSIGN_ALL_MONOMERS,
+        catalog.ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE,
+        catalog.ACTION_SEQMOD_SAVE_AND_DONE,
+        catalog.ACTION_TRANSMOD_MERGE_MATCH_AND_FINISH,
+        catalog.ACTION_LIGMOD_ASSIGN_AS_IS,
     ):
         if req_obj is None:
             raise ValueError("This action needs a Work Manager session.")
@@ -131,6 +135,50 @@ def run_action(site_id, action_id, deposition_id, annotator, extra, verbose=Fals
         return annmod_ops.run_open_and_finish(
             req_obj, deposition_id, annotator, extra=extra_ann, verbose=verbose, log=log
         )
+    if action_id == catalog.ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE:
+        from wwpdb.apps.console.console import annmod_ops
+
+        extra_ann = dict(extra or {})
+        extra_ann["assign_whole_molecule"] = True
+        return annmod_ops.run_open_and_finish(
+            req_obj, deposition_id, annotator, extra=extra_ann, verbose=verbose, log=log
+        )
+    if action_id == catalog.ACTION_SEQMOD_SAVE_AND_DONE:
+        from wwpdb.apps.console.console import seqmod_ops
+
+        return seqmod_ops.run_save_and_done(req_obj, deposition_id, annotator, verbose=verbose, log=log)
+    if action_id == catalog.ACTION_TRANSMOD_MERGE_MATCH_AND_FINISH:
+        from wwpdb.apps.console.console import transmod_ops
+
+        return transmod_ops.run_merge_match_and_finish(
+            req_obj, deposition_id, annotator, verbose=verbose, log=log
+        )
+    if action_id == catalog.ACTION_LIGMOD_ASSIGN_AS_IS:
+        from wwpdb.apps.console.console import ligmod_ops
+
+        return ligmod_ops.run_assign_as_is(
+            req_obj, deposition_id, annotator, extra=extra, verbose=verbose, log=log
+        )
+    if action_id == catalog.ACTION_ALLOW_SUBMIT:
+        from wwpdb.apps.console.console import depui_ops
+
+        return depui_ops.run_allow_submit(deposition_id, annotator, verbose=verbose, log=log)
+    if action_id == catalog.ACTION_BLOCK_SUBMIT:
+        from wwpdb.apps.console.console import depui_ops
+
+        return depui_ops.run_block_submit(deposition_id, annotator, verbose=verbose, log=log)
+    if action_id == catalog.ACTION_ALLOW_UPLOAD:
+        from wwpdb.apps.console.console import depui_ops
+
+        return depui_ops.run_allow_upload(deposition_id, annotator, verbose=verbose, log=log)
+    if action_id == catalog.ACTION_PREVENT_UPLOAD:
+        from wwpdb.apps.console.console import depui_ops
+
+        return depui_ops.run_prevent_upload(deposition_id, annotator, verbose=verbose, log=log)
+    if action_id == catalog.ACTION_RERUN_DEPWF:
+        from wwpdb.apps.console.console import depui_ops
+
+        return depui_ops.run_rerun_depwf(deposition_id, annotator, verbose=verbose, log=log)
     if action_id in (
         catalog.ACTION_COMPLETE_DEPUI_SUBMISSION,
         catalog.ACTION_COMPLETE_DEPUI_SUBMISSION_WITH_CCD,

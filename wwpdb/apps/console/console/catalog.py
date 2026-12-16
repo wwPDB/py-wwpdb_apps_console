@@ -17,6 +17,15 @@ ACTION_ADD_INTERNAL_NOTE = "add_internal_note"
 ACTION_SET_INTERNAL_NOTES_FLAG = "set_internal_notes_flag"
 ACTION_ANNMOD_FINISH = "annmod_finish"
 ACTION_ANNMOD_ASSIGN_ALL_MONOMERS = "annmod_assign_all_monomers"
+ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE = "annmod_assign_whole_molecule"
+ACTION_SEQMOD_SAVE_AND_DONE = "seqmod_save_and_done"
+ACTION_TRANSMOD_MERGE_MATCH_AND_FINISH = "transmod_merge_match_and_finish"
+ACTION_LIGMOD_ASSIGN_AS_IS = "ligmod_assign_as_is"
+ACTION_ALLOW_SUBMIT = "allow_submit"
+ACTION_BLOCK_SUBMIT = "block_submit"
+ACTION_ALLOW_UPLOAD = "allow_upload"
+ACTION_PREVENT_UPLOAD = "prevent_upload"
+ACTION_RERUN_DEPWF = "rerun_depwf"
 ACTION_MAKE_RELATED_ENTRIES = "make_related_entries"
 ACTION_COMPLETE_DEPUI_SUBMISSION = "complete_depui_submission"
 ACTION_COMPLETE_DEPUI_SUBMISSION_WITH_CCD = "complete_depui_submission_with_ccd"
@@ -59,6 +68,15 @@ IMPLEMENTED_ACTION_IDS = frozenset(
         ACTION_SET_INTERNAL_NOTES_FLAG,
         ACTION_ANNMOD_FINISH,
         ACTION_ANNMOD_ASSIGN_ALL_MONOMERS,
+        ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE,
+        ACTION_SEQMOD_SAVE_AND_DONE,
+        ACTION_TRANSMOD_MERGE_MATCH_AND_FINISH,
+        ACTION_LIGMOD_ASSIGN_AS_IS,
+        ACTION_ALLOW_SUBMIT,
+        ACTION_BLOCK_SUBMIT,
+        ACTION_ALLOW_UPLOAD,
+        ACTION_PREVENT_UPLOAD,
+        ACTION_RERUN_DEPWF,
         ACTION_MAKE_RELATED_ENTRIES,
         ACTION_COMPLETE_DEPUI_SUBMISSION,
         ACTION_COMPLETE_DEPUI_SUBMISSION_WITH_CCD,
@@ -86,6 +104,15 @@ ACTION_LABELS = {
     ACTION_SET_INTERNAL_NOTES_FLAG: "Enable or disable internal notes",
     ACTION_ANNMOD_FINISH: "Open AnnMod and Finish",
     ACTION_ANNMOD_ASSIGN_ALL_MONOMERS: "Open AnnMod, assign all monomers, and Finish",
+    ACTION_ANNMOD_ASSIGN_WHOLE_MOLECULE: "Open AnnMod, assign whole molecule as one assembly, and Finish",
+    ACTION_SEQMOD_SAVE_AND_DONE: "Open SeqMod, Save Assignments, and All Done",
+    ACTION_TRANSMOD_MERGE_MATCH_AND_FINISH: "Open TransMod, merge MATCH-modified residues, and Finish",
+    ACTION_LIGMOD_ASSIGN_AS_IS: "Open LigMod, assign all ligands as is, and Finish",
+    ACTION_ALLOW_SUBMIT: "Allow submit",
+    ACTION_BLOCK_SUBMIT: "Block submit",
+    ACTION_ALLOW_UPLOAD: "Allow upload",
+    ACTION_PREVENT_UPLOAD: "Prevent upload",
+    ACTION_RERUN_DEPWF: "Rerun depWF",
     ACTION_MAKE_RELATED_ENTRIES: "Make related entries",
     ACTION_COMPLETE_DEPUI_SUBMISSION: "Complete DepUI and submit",
     ACTION_COMPLETE_DEPUI_SUBMISSION_WITH_CCD: "Complete DepUI and submit (with LOI)",
@@ -141,6 +168,12 @@ LEVEL2_OPERATIONS = (
 
 def action_label(action_id):
     return ACTION_LABELS.get(action_id, action_id)
+
+
+def default_auth_remove_from_todo(site_id):
+    """EBI/PDBe sites default the AUTH 'Remove from my TO DO' checkbox on."""
+    sid = str(site_id or "").strip().upper()
+    return sid.startswith("PDBE")
 
 
 def level2_module_by_id(module_id):
