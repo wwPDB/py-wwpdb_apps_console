@@ -221,31 +221,40 @@ def add_internal_note(req_obj, deposition_id, annotator, extra, verbose=False, l
     }
     note = Note(message_dict, [], verbose, log)
     _process(mio, note)
-    return "note added"
+    parts = ["note added"]
+    if _truthy((extra or {}).get("enable_notes_flag")):
+        # Same as Communication after Send: turn the WFM notes star on for this entry.
+        flag_extra = {"notes_flag": "enable"}
+        parts.append(set_notes_flag(req_obj, deposition_id, annotator, flag_extra, verbose=verbose, log=log))
+    return "; ".join(parts)
 
 
-def _notes_flag_path(req_obj, deposition_id, verbose, log):
+def _truthy(raw):
+    return str(raw or "").strip().lower() in ("1", "yes", "true", "on", "enable")
+
+
+def _notes_flag_path(req_obj, deposition_id, verbose, log, subtype=""):
     from wwpdb.io.locator.PathInfo import PathInfo
 
     site_id = str(req_obj.getValue("WWPDB_SITE_ID") or "")
     session_path = req_obj.getSessionPath()
     pI = PathInfo(siteId=site_id, sessionPath=session_path, verbose=verbose, log=log)
     archive_pth = pI.getArchivePath(deposition_id)
-    return os.path.join(archive_pth, "NOTES_FLAGGING_STATUS")
+    suffix = "_" + subtype.upper() if subtype else ""
+    return os.path.join(archive_pth, "NOTES_FLAGGING_STATUS" + suffix)
 
 
-def set_notes_flag(req_obj, deposition_id, annotator, extra, verbose=False, log=sys.stderr):  # pylint: disable=unused-argument
-    wanted = catalog.validate_notes_flag((extra or {}).get("notes_flag"))
-    path = _notes_flag_path(req_obj, deposition_id, verbose, log)
-    current = ""
-    if os.access(path, os.R_OK):
-        fp = open(path, "r")
-        try:
-            current = (fp.read() or "").strip().lower()
-        finally:
-            fp.close()
-    if current == wanted:
-        return "notes flag already %s" % ("on" if wanted == "true" else "off")
+def _read_notes_flag_file(path, default="true"):
+    if not os.access(path, os.R_OK):
+        return default
+    fp = open(path, "r")
+    try:
+        return (fp.read() or "").strip().lower() or default
+    finally:
+        fp.close()
+
+
+def _write_notes_flag_file(path, wanted, deposition_id):
     dest_dir = os.path.dirname(path)
     if dest_dir and not os.path.isdir(dest_dir):
         raise ValueError("Archive path not found for %s." % deposition_id)
@@ -254,18 +263,55 @@ def set_notes_flag(req_obj, deposition_id, annotator, extra, verbose=False, log=
         fp.write("%s\n" % wanted)
     finally:
         fp.close()
-    try:
-        from wwpdb.apps.workmanager.db_access.StatusDbApi import StatusDbApi
 
-        sdb = StatusDbApi(siteId=str(req_obj.getValue("WWPDB_SITE_ID") or ""), verbose=verbose, log=log)
-        last = sdb.getLastInstance(depositionid=deposition_id) or {}
-        notify = str(last.get("dep_notify") or "")
-        if wanted == "true":
-            if "*" not in notify:
-                notify = notify + "*"
-        else:
-            notify = notify.replace("*", "")
-        sdb.runUpdate(table="deposition", where={"dep_set_id": deposition_id}, data={"notify": notify})
-    except Exception:  # noqa: BLE001
-        pass
+
+def _aggregate_notify_flags(mio, notes_flagging_active, bmrb_flagging_active):
+    """Rebuild deposition.notify the same way MessagingWebApp._checkGlobalMsgStatus does.
+
+    Flags: N=unread, T=todo, R=release, A=approval, *=annotator notes (when flagging on), B=BMRB notes.
+    """
+    new_msgs = "" if mio.areAllMsgsRead() else "N"
+    need_action = "" if mio.areAllMsgsActioned() else "T"
+    for_release = "R" if mio.anyReleaseFlags() else ""
+    approval = "A" if mio.anyUnactionApprovalWithoutCorrection() else ""
+    _any_notes, annot_notes, bmrb_notes, _num = mio.anyNotesExist()
+    notes_star = "*" if annot_notes and notes_flagging_active else ""
+    aggregate = new_msgs + need_action + for_release + approval + notes_star
+    if bmrb_notes and bmrb_flagging_active:
+        aggregate += "B"
+    return aggregate
+
+
+def _sync_wf_notify(req_obj, deposition_id, notes_flagging_active, verbose, log):
+    """Update deposition.notify from live message/notes state (Communication check_global_msg_status)."""
+    from wwpdb.apps.workmanager.db_access.StatusDbApi import StatusDbApi
+
+    site_id = str(req_obj.getValue("WWPDB_SITE_ID") or "")
+    exp_method = _exp_method(site_id, deposition_id, verbose, log)
+    annotator = str(req_obj.getValue("annotator") or req_obj.getValue("sender") or "")
+    _prepare_req(req_obj, deposition_id, annotator, exp_method)
+    mio = _messaging_io(req_obj, verbose, log)
+    bmrb_path = _notes_flag_path(req_obj, deposition_id, verbose, log, subtype="bmrb")
+    bmrb_active = _read_notes_flag_file(bmrb_path, default="true") == "true"
+    notify = _aggregate_notify_flags(mio, notes_flagging_active, bmrb_active)
+    sdb = StatusDbApi(siteId=site_id, verbose=verbose, log=log)
+    sdb.runUpdate(
+        table="deposition",
+        where={"dep_set_id": str(deposition_id).upper()},
+        data={"notify": notify},
+    )
+    return notify
+
+
+def set_notes_flag(req_obj, deposition_id, annotator, extra, verbose=False, log=sys.stderr):  # pylint: disable=unused-argument
+    wanted = catalog.validate_notes_flag((extra or {}).get("notes_flag"))
+    path = _notes_flag_path(req_obj, deposition_id, verbose, log)
+    current = _read_notes_flag_file(path, default="")
+    # Always write + rebuild notify. Communication creates NOTES_FLAGGING_STATUS as
+    # "true" on first open, so a naive "already on" skip left dep_notify without '*'
+    # for entries that already had received messages (opened in Communication before).
+    _write_notes_flag_file(path, wanted, deposition_id)
+    _sync_wf_notify(req_obj, deposition_id, wanted == "true", verbose, log)
+    if current == wanted:
+        return "notes flag already %s (WFM notify synced)" % ("on" if wanted == "true" else "off")
     return "notes flag %s" % ("enabled" if wanted == "true" else "disabled")

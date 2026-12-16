@@ -69,8 +69,21 @@ class ConsoleOps(object):
             extra["note_body"] = str(self.__reqObj.getRawValue("note_body") or "").strip()
             if not extra["note_subject"] or not extra["note_body"]:
                 raise ValueError("Enter a note subject and body.")
+            # Default on: matches Communication, which turns the WFM notes star on after Send.
+            raw_enable = self.__reqObj.getValue("enable_notes_flag")
+            if raw_enable is None or str(raw_enable).strip() == "":
+                extra["enable_notes_flag"] = True
+            else:
+                extra["enable_notes_flag"] = str(raw_enable).strip().lower() in ("1", "yes", "true", "on")
         elif action_id == catalog.ACTION_SET_INTERNAL_NOTES_FLAG:
             extra["notes_flag"] = catalog.validate_notes_flag(self.__reqObj.getValue("notes_flag"))
+        elif action_id == catalog.ACTION_SUPPRESS_TITLE_AUTHORS:
+            extra["title_suppression"] = catalog.validate_title_suppression(
+                self.__reqObj.getValue("title_suppression")
+            )
+            extra["title_suppression_label"] = (
+                "Suppress (Y)" if extra["title_suppression"] == "Y" else "Do not suppress (N)"
+            )
         elif action_id == catalog.ACTION_MAKE_RELATED_ENTRIES:
             extra["em_content_type"] = catalog.validate_em_content_type(self.__reqObj.getValue("em_content_type"))
             extra["dry_run"] = catalog.validate_dry_run(self.__reqObj.getValue("dry_run"))
@@ -195,12 +208,19 @@ class ConsoleOps(object):
             return self._json(error="Unknown or not-yet-implemented action.")
         if action_id in catalog.SET_LEVEL_ACTION_IDS:
             return self._start_make_related(user)
-        deposition_ids = jobs.parse_deposition_ids(self.__reqObj.getValue("deposition_ids"))
-        if not deposition_ids:
-            return self._json(error="No valid deposition IDs (expected D_1234567890).")
         extra = {}
         try:
             extra = self._extra_for_action(action_id)
+            if action_id in catalog.CCD_PAIR_ACTION_IDS:
+                pairs = jobs.parse_deposition_ccd_pairs(self.__reqObj.getValue("deposition_ids"))
+                if not pairs:
+                    raise ValueError("Enter D_id,CCD[,CCD...] pairs (one per line).")
+                deposition_ids = [dep for dep, _ccds in pairs]
+                extra["ccd_by_deposition"] = {dep: list(ccds) for dep, ccds in pairs}
+            else:
+                deposition_ids = jobs.parse_deposition_ids(self.__reqObj.getValue("deposition_ids"))
+                if not deposition_ids:
+                    raise ValueError("No valid deposition IDs (expected D_1234567890).")
         except ValueError as exc:
             return self._json(error=str(exc))
         annotator = user["annotator"]

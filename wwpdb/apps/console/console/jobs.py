@@ -82,6 +82,50 @@ def parse_deposition_ids(raw):
     return ids
 
 
+_CCD_ID = re.compile(r"^[A-Za-z0-9]{1,8}$")
+
+
+def parse_deposition_ccd_pairs(raw):
+    """Parse lines like ``D_id,CCD`` / ``D_id,CCD1,CCD2`` / ``D_id CCD1 CCD2``.
+
+    Returns a list of ``(deposition_id, [ccd_id, ...])``. Same deposition on
+    multiple lines merges CCDs (unique, order preserved). Raises ValueError on
+    malformed rows.
+    """
+    by_dep = {}
+    order = []
+    text = str(raw or "")
+    for line in text.replace(";", "\n").splitlines():
+        row = line.strip()
+        if not row:
+            continue
+        if "," in row:
+            parts = [part.strip() for part in row.split(",") if part.strip()]
+        else:
+            parts = row.split()
+        if len(parts) < 2:
+            raise ValueError("Each line must be D_id,CCD[,CCD...] (got %r)." % row)
+        dep = parts[0].strip().upper()
+        if dep.startswith("D") and not dep.startswith("D_"):
+            dep = "D_" + dep[1:].lstrip("_")
+        if not _DEP_ID.match(dep):
+            raise ValueError("Invalid deposition id in %r." % row)
+        ccds = []
+        for part in parts[1:]:
+            ccd = part.strip().upper()
+            if not _CCD_ID.match(ccd):
+                raise ValueError("Invalid CCD id in %r." % row)
+            if ccd not in ccds:
+                ccds.append(ccd)
+        if dep not in by_dep:
+            by_dep[dep] = []
+            order.append(dep)
+        for ccd in ccds:
+            if ccd not in by_dep[dep]:
+                by_dep[dep].append(ccd)
+    return [(dep, list(by_dep[dep])) for dep in order]
+
+
 def jobs_root(session_path):
     return os.path.join(session_path, "console_jobs")
 
