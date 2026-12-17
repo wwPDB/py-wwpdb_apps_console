@@ -300,19 +300,19 @@ class ActionTests(unittest.TestCase):
 class DepuiOpsTests(unittest.TestCase):
     def setUp(self):
         self.pickle_root = tempfile.mkdtemp(prefix="console-depui-")
-        self._real_pickle_path = depui_ops._pickle_path
+        self._real_pickle_path = depui_ops._pickle_path  # pylint: disable=protected-access
 
         def fake_pickle_path(deposition_id, pickle_file):
-            path = os.path.join(self.pickle_root, str(deposition_id), pickle_file)
-            parent = os.path.dirname(path)
+            pickle_file_path = os.path.join(self.pickle_root, str(deposition_id), pickle_file)
+            parent = os.path.dirname(pickle_file_path)
             if not os.path.isdir(parent):
                 os.makedirs(parent)
-            return path
+            return pickle_file_path
 
-        depui_ops._pickle_path = fake_pickle_path
+        depui_ops._pickle_path = fake_pickle_path  # pylint: disable=protected-access
 
     def tearDown(self):
-        depui_ops._pickle_path = self._real_pickle_path
+        depui_ops._pickle_path = self._real_pickle_path  # pylint: disable=protected-access
         shutil.rmtree(self.pickle_root, ignore_errors=True)
 
     def testAllowAndBlockSubmitSkipWhenAlreadyInState(self):
@@ -407,15 +407,15 @@ class TransmodOpsTests(unittest.TestCase):
 
     def testFormatResultMessages(self):
         self.assertEqual(
-            transmod_ops._format_result("TransMod", "W_001", [], [], 0),
+            transmod_ops._format_result("TransMod", "W_001", [], [], 0),  # pylint: disable=protected-access
             "nothing to merge; finished TransMod W_001",
         )
         self.assertEqual(
-            transmod_ops._format_result("TransMod", "W_001", [], [], 2),
+            transmod_ops._format_result("TransMod", "W_001", [], [], 2),  # pylint: disable=protected-access
             "no match detected; finished TransMod W_001",
         )
         self.assertEqual(
-            transmod_ops._format_result(
+            transmod_ops._format_result(  # pylint: disable=protected-access
                 "TransModUI",
                 "W_002",
                 [{"instid": "merge_1", "ccid": "CME"}, {"instid": "merge_2", "ccid": "CME"}],
@@ -477,15 +477,15 @@ class LigmodOpsTests(unittest.TestCase):
 
     def testFormatResultMessages(self):
         self.assertEqual(
-            ligmod_ops._format_result("LigMod", "W_001", [], []),
+            ligmod_ops._format_result("LigMod", "W_001", [], []),  # pylint: disable=protected-access
             "nothing to assign; finished LigMod W_001",
         )
         self.assertEqual(
-            ligmod_ops._format_result("LigMod", "W_001", ["A1LFQ", "ATP"], []),
+            ligmod_ops._format_result("LigMod", "W_001", ["A1LFQ", "ATP"], []),  # pylint: disable=protected-access
             "assigned 2 group(s) as-is (A1LFQ, ATP); finished LigMod W_001",
         )
         self.assertEqual(
-            ligmod_ops._format_result("LigModUI", "W_002", ["A1LFQ"], ["A1LFQ"]),
+            ligmod_ops._format_result("LigModUI", "W_002", ["A1LFQ"], ["A1LFQ"]),  # pylint: disable=protected-access
             "assigned 1 group(s) as-is (A1LFQ); force-assigned 1 (A1LFQ); finished LigModUI W_002",
         )
 

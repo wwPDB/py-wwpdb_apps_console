@@ -142,5 +142,15 @@ exclude = ["tests/test-output/"]
 
 # -------------------------  Mypy disable until stubs availabl ---------
 [[tool.mypy.overrides]]
-module = ["mmcif.*", "wwpdb.apps.workmanager.*", "wwpdb.apps.ann_tasks_v2.*", "wwpdb.apps.msgmodule.*", "wwpdb.apps.deposit.*", "wwpdb.apps.wf_engine.*"]
+module = [
+    "mmcif.*",
+    "wwpdb.apps.workmanager.*",
+    "wwpdb.apps.ann_tasks_v2.*",
+    "wwpdb.apps.msgmodule.*",
+    "wwpdb.apps.deposit.*",
+    "wwpdb.apps.wf_engine.*",
+    "wwpdb.apps.seqmodule.*",
+    "wwpdb.apps.entity_transform.*",
+    "wwpdb.apps.ccmodule.*",
+]
 ignore_missing_imports = true
